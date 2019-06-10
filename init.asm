@@ -1,61 +1,80 @@
 init:
-    xor ax,ax
+    mov WORD [$stat], grOk ;All ok for now
+    mov ah, 0
     mov al, 8
-    int 10
+    int 0x10
     ret
 
 post:
-    xor ax,ax
+    mov WORD [$stat], grOk ;All ok for now
+    xor ah,0
     mov al,3
-    int 10
+    int 0x10
     ret
 
-clear:
+clearNecSequencePrepare:
     ;@TODO: Set Color is missing here
-    ; Move cursor to 0,0
-    xor ax,ax
-    push ax
-    push ax
-    push ax
-    mov ax,0x0300 | CURS
-    push ax
-    call sendNecCommand
-    mov ax,0xffff
-    call setNecMaskRegister
+    dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
+    dw SET_NEC_MASK_REGISTER, 0xffff
+    dw CMD_EOF << 8
+
+clearNecClearLine:
+    dw CMD_COL << 8  | 2<<8 | FIGS
+    db 2 ; LR, TB
+    dw 15 ; 15 Words
+    db 0 ; Align
+    dw CMD_COL << 8 | 15<<8 | WDAT | 2, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+
+    dw CMD_COL << 8  | 2<<8 | FIGS
+    db 2 ; LR, TB
+    dw 15 ; 15 Words
+    db 0 ; Align
+    dw CMD_COL << 8 | 15<<8 | WDAT | 2, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+
+    dw CMD_COL << 8  | 2<<8 | FIGS
+    db 2 ; LR, TB
+    dw 15 ; 15 Words
+    db 0 ; Align
+    dw CMD_COL << 8 | 15<<8 | WDAT | 2, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+
+    dw CMD_COL << 8  | 2<<8 | FIGS
+    db 2 ; LR, TB
+    dw 15 ; 15 Words
+    db 0 ; Align
+    dw CMD_COL << 8 | 15<<8 | WDAT | 2, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+
+    dw CMD_COL << 8  | 2<<8 | FIGS
+    db 2 ; LR, TB
+    dw 15 ; 15 Words
+    db 0 ; Align
+    dw CMD_COL << 8 | 15<<8 | WDAT | 2, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+
+    dw CMD_COL << 8  | 2<<8 | FIGS
+    db 2 ; LR, TB
+    dw 5 ; 8 Words
+    db 0 ; Align
+    dw CMD_COL << 8 | 5<<8 | WDAT | 2, 0,0,0,0,0
+
+    dw CMD_EOF << 8
+clearNecSequenceFinish:
+    dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
+    dw SET_NEC_MASK_REGISTER, 0x0101
+    dw CMD_EOF << 8
+
+clear:
+    mov WORD [$stat], grOk ;All ok for now
+    mov si, clearNecSequencePrepare
+    call nec_cmd_exec
     mov cx,480
     clear_LineLoop:
         push cx
-        mov ax,80
-        mov bl, ah
-        xor bh,bh
-        push bx
-        mov bh,al
-        mov bl,2
-        push bx
-        mov ax, 0x0300 | FIGS
-        call sendNecCommand
-        call waitForNecReady
-        mov dx, necCmdPort
-        mov al, WDAT
-        out dx,al
-        mov cx,160
-        mov dx, necFifoInPort
-        xor al,al
-        clear_data_loop:
-            call waitForNecReady
-            out dx,al
-        loop clear_data_loop
+        mov si, clearNecClearLine
+        call nec_cmd_exec
         pop cx
     loop clear_LineLoop
-    xor ax,ax
-    push ax
-    push ax
-    push ax
-    mov ax,0x0300 | CURS
-    push ax
-    call sendNecCommand
+    mov si, clearNecSequenceFinish
+    call nec_cmd_exec
     xor ax,ax
     mov [curX], ax
     mov [curY], ax
-    mov ax,0x0101
-    jmp setNecMaskRegister
+    ret

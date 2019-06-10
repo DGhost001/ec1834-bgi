@@ -1,4 +1,30 @@
-move: ; set c.p. (ax,bx) = (x,y)
+move_nec_cmd:
+    dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
+    dw SET_NEC_MASK_REGISTER, 0x0
+    dw CMD_EOF << 8
+
+move_put_pixel_nec_cmd:
+                        dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
+                        dw SET_NEC_MASK_REGISTER, 0x0
+                        dw CMD_COL << 8  | 0<<8 | FIGS
+                        dw SET_GDC_COLOR_PLANE_ALL
+                        dw SET_NEC_CLEAR_MODE
+                        dw START_NEC_DRAWING
+                        ;--- Second pass
+move_put_pixel_second:  dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
+                        dw SET_NEC_MASK_REGISTER, 0x0
+                        dw SET_NEC_SET_MODE
+move_put_pixel_color1:  dw SET_GDC_COLOR_PLANE
+                        dw START_NEC_DRAWING
+                        ;--- Third pass
+move_put_pixel_third:   dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
+                        dw SET_NEC_MASK_REGISTER, 0x0
+move_put_pixel_color2:  dw SET_GDC_COLOR_PLANE
+                        dw START_NEC_DRAWING
+
+                        dw CMD_EOF << 8
+
+move_p: ; set c.p. (ax,bx) = (x,y)
     mov [curX], ax
     mov [curY], bx
     mov dx,ax
@@ -9,10 +35,7 @@ move: ; set c.p. (ax,bx) = (x,y)
     shr ax, cl
     ; At this point dx contains the in word pixel address
     ; an ax contains the word in row address
-    push ax
-    push bx
-    pop ax
-    pop bx
+    xchg ax,bx
     push dx
     mov dx,80
     mul dx ; Now DX:AX contain the begin of row word address
@@ -20,28 +43,46 @@ move: ; set c.p. (ax,bx) = (x,y)
     pop bx
     and dl,3
     add bl, dl; The upper part of the Pixel word is now combined with the pixel address
-    push bx
-    push bx
-    push ax
-    mov ax,0x300 | CURS
-    push ax
-    call sendNecCommand ; The CURS command changes the MASK to an unusable value
-    pop bx
+    mov [si+2], ax
+    mov [si+4], bx
     mov cl,4
     shr bl,cl
     mov cl,bl
     mov ax,0x0101 ; A Good pixel mask for the first pixel
     shl ax,cl     ; Move the mask to the correct pixel
-    jmp setNecMaskRegister ; This will return to the caller
+    mov [si+8], ax
+    ret
+
+move:
+    mov WORD [$stat], grOk ;All ok for now
+    mov si, move_nec_cmd
+    call move_p
+    call nec_cmd_exec
+    ret
+
 
 putpix: ; put (dl) to pixel @(ax,bx)
-    push dx
-    call move
-    pop dx
-    ;@TODO: Set Color is missing here
-    xor ax,ax
-    push ax
-    mov ax,0x0100 | FIGS
-    call sendNecCommand
-    mov ax, FIGD
-    jmp sendNecCommand
+    mov WORD [$stat], grOk ;All ok for now
+    mov si, move_put_pixel_nec_cmd
+    call move_p
+    mov di, move_put_pixel_second
+    ; Copy over to second pass
+    movsw
+    movsw
+    movsw
+    movsw
+    movsw
+    mov si, move_put_pixel_nec_cmd
+    mov di, move_put_pixel_third
+    movsw
+    movsw
+    movsw
+    movsw
+    movsw
+    mov si, move_put_pixel_color1
+    call write_color_select_low
+    mov si,move_put_pixel_color2
+    call write_color_select_hi
+    mov si, move_put_pixel_nec_cmd
+    call nec_cmd_exec
+    ret

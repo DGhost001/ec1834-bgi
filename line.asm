@@ -10,8 +10,26 @@
 ; 7: |dy|>|dx| && dy > 0 && dx < 0 | 0 0 1
 line_dir_table: db 0,7,3,4,1,6,2,5
 
-line:
-; TODO Set Color and Line Style
+line_nec_sequence:
+                            dw CMD_COL << 8  | 9<<8 | FIGS, 0, 0, 0, 0, 0
+line_nec_sequence_style:    dw WRITE_NEC_PRAM_16bit | 8,0 ; Set line style
+                            dw SET_GDC_COLOR_PLANE_ALL
+                            dw SET_NEC_CLEAR_MODE
+                            dw START_NEC_DRAWING
+                            ;--- Second pass
+line_nec_sequence_moveback: dw SET_NEC_CURSOR,0,0     ; Move cursor to back to start
+                            dw SET_NEC_MASK_REGISTER, 0x0
+                            dw SET_NEC_SET_MODE
+line_nec_sequence_color1:   dw SET_GDC_COLOR_PLANE
+                            dw START_NEC_DRAWING
+                            ;--- third pass
+line_nec_sequence_moveback2: dw SET_NEC_CURSOR,0,0     ; Move cursor to back to start
+                            dw SET_NEC_MASK_REGISTER, 0x0
+line_nec_sequence_color2:   dw SET_GDC_COLOR_PLANE
+                            dw START_NEC_DRAWING
+                            dw CMD_EOF << 8
+
+line_p:
     push ax
     push bx
     sub ax, [curX]
@@ -46,33 +64,59 @@ line:
     mov dl, al
     pop bx
     pop ax
-
-    push bp
-    sub sp, 12
-    mov bp, sp
-
     or  dl, 0b1000 ; enable line drawing
-    mov WORD [ss:bp+0], 0x0900 | FIGS
-    mov [ss:bp+2], dl
-    mov [ss:bp+3], ax
+    mov [si+2], dl
+    mov [si+3], ax
     mov dx, bx
     sal dx,1
-    mov [ss:bp+9], dx
+    mov [si+9], dx
     sub dx, ax
-    mov [ss:bp+5], dx
+    mov [si+5], dx
     sub bx, ax
     sal bx,1
-    mov [ss:bp+7], bx
-    call sendNecCommand
-    call startNecDrawing
-    pop bp
+    mov [si+7], bx
     pop bx
     pop ax
     mov [curX], ax
     mov [curY], bx
     ret
 
+line:
+    mov WORD [$stat], grOk ;All ok for now
+    push WORD [curX] ; Backup the current x pos
+    push WORD [curY] ; Backup the current y pos
+    mov si, line_nec_sequence
+    call line_p
+
+    mov ax,[lineStyle]
+    mov [line_nec_sequence_style+2], ax
+    mov si,line_nec_sequence_color1
+    mov dl,[curColor]
+    call write_color_select_low
+    mov si,line_nec_sequence_color2
+    call write_color_select_hi
+    pop bx
+    pop ax
+    push WORD [curX] ; Backup the current x pos
+    push WORD [curY] ; Backup the current y pos
+    mov si,line_nec_sequence_moveback
+    call move_p
+    pop WORD [curY] ; Restore the y pos
+    pop WORD [curX] ; Restore the x pos
+    mov di, line_nec_sequence_moveback2
+    ; Copy the move back for the third pass
+    movsw
+    movsw
+    movsw
+    movsw
+    movsw
+
+    mov si, line_nec_sequence
+    call nec_cmd_exec
+    ret
+
 vect:
+    mov WORD [$stat], grOk ;All ok for now
     push WORD [curX] ; Backup the current x pos
     push WORD [curY] ; Backup the current y pos
     push cx ; Backup the X2
