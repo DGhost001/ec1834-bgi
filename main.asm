@@ -1,4 +1,6 @@
 ; This is the main Module for the BGI driver
+; nasm main.asm -o ec1834.bin
+[map symbols ec1834.map]
 BITS 16
 CPU 8086
 grOk		       equ   0;	Normal Operation, No errors
@@ -183,7 +185,9 @@ bitmap_util_table:
 	dw bitmap_exitgraphic
 	dw bitmap_putpix
 	dw bitmap_getpix
-	dw bitmap_pixelsperbyte
+	dw bitmap_bits_per_pixel
+	dw bitmap_set_draw_page
+	dw bitmap_set_visual_page
 	dw bitmap_setwritemode
 
 color:
@@ -282,9 +286,15 @@ bitmap_getpix:
     mov dl,0
     retf
 
-bitmap_pixelsperbyte:
+bitmap_bits_per_pixel:
     mov ax,4
     retf
 
 bitmap_setwritemode:
+    retf
+
+bitmap_set_draw_page:
+    retf
+
+bitmap_set_visual_page:
     retf

@@ -44,33 +44,41 @@ GDC_GREEN_REG   equ 13
 GDC_CTRL_REG    equ 14
 GDC_BLUE_REG    equ 15
 
-START_NEC_DRAWING     equ CMD_COL << 8  | 0<<8 | FIGD
-WRITE_NEC_PRAM_8bit   equ CMD_COL << 8  | 1<<8 | PRAM
-WRITE_NEC_PRAM_16bit  equ CMD_COL << 8  | 2<<8 | PRAM
-SET_NEC_REPLACE_MODE  equ CMD_COL << 8  | 0<<8 | WDAT
-SET_NEC_MASK_REGISTER equ CMD_COL << 8  | 2<<8 | MASK
-SET_NEC_CURSOR        equ CMD_COL << 8  | 3<<8 | CURS
-SET_GDC_COLOR_PLANE   equ CMD_GDC << 8  | GDC_CTRL_REG << 8 | 0x20
-SET_GDC_COLOR_PLANE_ALL equ CMD_GDC << 8  | GDC_CTRL_REG << 8 | 0x2f
-SET_NEC_CLEAR_MODE    equ SET_NEC_REPLACE_MODE | 2
-SET_NEC_SET_MODE      equ SET_NEC_REPLACE_MODE | 0
+START_NEC_DRAWING       equ CMD_COL << 8  | 0<<8 | FIGD
+WRITE_NEC_PRAM_8bit     equ CMD_COL << 8  | 1<<8 | PRAM
+WRITE_NEC_PRAM_16bit    equ CMD_COL << 8  | 2<<8 | PRAM
+SET_NEC_REPLACE_MODE    equ CMD_COL << 8  | 0<<8 | WDAT
+SET_NEC_MASK_REGISTER   equ CMD_COL << 8  | 2<<8 | MASK
+SET_NEC_CURSOR          equ CMD_COL << 8  | 3<<8 | CURS
+SET_GDC_COLOR_PLANE     equ CMD_GDC << 8  | GDC_CTRL_REG << 8 | 0x20
+SET_GDC_LINE_PARAM      equ CMD_COL << 8  | 9<<8 | FIGS
+SET_GDC_COLOR_PLANE_1   equ SET_GDC_COLOR_PLANE  | 0b0001
+SET_GDC_COLOR_PLANE_2   equ SET_GDC_COLOR_PLANE  | 0b0010
+SET_GDC_COLOR_PLANE_3   equ SET_GDC_COLOR_PLANE  | 0b1001
+SET_GDC_COLOR_PLANE_4   equ SET_GDC_COLOR_PLANE  | 0b1010
+SET_GDC_COLOR_PLANE_ALL equ SET_GDC_COLOR_PLANE  | 0b1111
+SET_NEC_MASK_MODE       equ SET_NEC_REPLACE_MODE | 0
+SET_NEC_XOR_MODE        equ SET_NEC_REPLACE_MODE | 1
+SET_NEC_CLEAR_MODE      equ SET_NEC_REPLACE_MODE | 2
+SET_NEC_SET_MODE        equ SET_NEC_REPLACE_MODE | 3
+%define GDC_LINE
 nec_color_select_table:
-    db 0xff ;color 0
-    db 0x11 ;color 1
-    db 0x22 ;color 2
-    db 0x33 ;color 3
-    db 0x99 ;color 4
+    db 0x00 ;color 0
+    db 0x10 ;color 1
+    db 0x20 ;color 2
+    db 0x30 ;color 3
+    db 0x90 ;color 4
     db 0x91 ;color 5
     db 0x92 ;color 6
     db 0x93 ;color 7
-    db 0xaa ;color 8
+    db 0xa0 ;color 8
     db 0xa1 ;color 9
     db 0xa2 ;color 10
     db 0xa3 ;color 11
-    db 0xbb ;color 12
+    db 0xb0 ;color 12
     db 0xb1 ;color 13
     db 0xb2 ;color 14
-    db 0xff ;color 15
+    db 0xb3 ;color 15
 
 nec_cmd_jmp_table:
     dw cmd_nop
@@ -109,7 +117,7 @@ cmd_nop:
 
 ;----- The NEC Command -----
 cmd_col:
-    call waitForNecReady
+    ;call waitForNecReady
     mov dx, necCmdPort
     out dx,al
     mov cl,ah
@@ -117,13 +125,12 @@ cmd_col:
     or cl,cl
     jz nec_cmd_exec
     mov dx, necFifoInPort
+    ;call waitForFifoEmpty
     cmd_nec_send_param:
         lodsw
-        call waitForFifoEmpty
         out dx,al
         dec cx
         jz nec_cmd_exec
-        call waitForFifoEmpty
         mov al,ah
         out dx,al
     loop cmd_nec_send_param
@@ -204,6 +211,7 @@ write_color_select_low: ; Color given in dl, writes the first pass params into i
     mov bx, nec_color_select_table
     xlatb
     and al, 0x0f
+    and BYTE [si], 0xf0
     or [si], al
     pop bx
     pop ax
@@ -219,6 +227,7 @@ write_color_select_hi: ; Color given in dl, writes the first pass params into in
     shr al,1
     shr al,1
     shr al,1
+    and BYTE [si], 0xf0
     or [si], al
     pop bx
     pop ax
