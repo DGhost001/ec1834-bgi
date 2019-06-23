@@ -34,6 +34,16 @@ CMD_COL equ 2 << 4
 CMD_WFI equ 3 << 4
 CMD_DFI equ 4 << 4
 CMD_EOF equ 5 << 4
+CMD_CPY equ 6 << 4
+CMD_CAL equ 7 << 4
+CMD_RET equ 8 << 4
+CMD_SUB equ 9 << 4
+;CMD_MOV equ 9 << 4
+;CMD_LIN equ 10 << 4
+;CMD_REC equ 11 << 4
+;CMD_ARC equ 12 << 4
+;CMD_FIL equ 13 << 4
+;CMD_CHR equ 14 << 4
 
 GDC_MODUS_REG   equ 8
 GDC_COLOR_REG   equ 9
@@ -61,7 +71,18 @@ SET_NEC_MASK_MODE       equ SET_NEC_REPLACE_MODE | 0
 SET_NEC_XOR_MODE        equ SET_NEC_REPLACE_MODE | 1
 SET_NEC_CLEAR_MODE      equ SET_NEC_REPLACE_MODE | 2
 SET_NEC_SET_MODE        equ SET_NEC_REPLACE_MODE | 3
-%define GDC_LINE
+
+%macro enablePlane 3
+    test %1, (1<<(%2-1))
+    jnz %%select
+        mov WORD [%3], SET_NEC_CLEAR_MODE
+        jmp %%done
+    %%select:
+        mov WORD [%3], SET_NEC_MASK_MODE
+    %%done:
+%endmacro
+
+
 nec_color_select_table:
     db 0x00 ;color 0
     db 0x10 ;color 1
@@ -87,10 +108,10 @@ nec_cmd_jmp_table:
     dw cmd_wfi
     dw cmd_dfi
     dw cmd_eof
-    dw cmd_nop
-    dw cmd_nop
-    dw cmd_nop
-    dw cmd_nop
+    dw cmd_cpy
+    dw cmd_cal
+    dw cmd_ret
+    dw cmd_sub
     dw cmd_nop
     dw cmd_nop
     dw cmd_nop
@@ -151,6 +172,36 @@ cmd_dfi:
     jmp nec_cmd_exec
 
 cmd_eof:
+    ret
+
+cmd_cpy:
+    mov al, cl
+    xor ch, ch
+    lodsw
+    mov ax, di
+    lodsw
+    push si
+    mov ax, si
+    rep movsw
+    pop si
+    ret
+
+cmd_cal:
+    lodsw
+    push si
+    mov ax, si
+    ret
+
+cmd_ret:
+    pop si
+    ret
+
+cmd_sub:
+    mov bx,ax
+    lodsw
+    push si
+    call ax
+    pop si
     ret
 
 waitForNecReady: ; Wait for the NEC to signal cmd finished, will change no registers

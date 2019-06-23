@@ -3,23 +3,36 @@ move_nec_cmd:
     dw SET_NEC_MASK_REGISTER, 0x0
     dw CMD_EOF << 8
 
-move_put_pixel_nec_cmd:
-                        dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
+putpixel_nec_seq:       dw CMD_DFI << 8 ; Wait for the GDC to finish the previous operation
+move_put_pixel_nec_cmd: dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
                         dw SET_NEC_MASK_REGISTER, 0x0
                         dw CMD_COL << 8  | 0<<8 | FIGS
-                        dw SET_GDC_COLOR_PLANE_ALL
-                        dw SET_NEC_CLEAR_MODE
+                        dw SET_GDC_COLOR_PLANE_1
+put_pixel_draw_mode_1:  dw SET_NEC_SET_MODE
                         dw START_NEC_DRAWING
-                        ;--- Second pass
-move_put_pixel_second:  dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
+                        dw CMD_CPY <<8 | 5, move_put_pixel_p2, move_put_pixel_nec_cmd
+                        ;--- Plane 2
+                        dw CMD_DFI<< 8
+move_put_pixel_p2:      dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
                         dw SET_NEC_MASK_REGISTER, 0x0
-                        dw SET_NEC_SET_MODE
-move_put_pixel_color1:  dw SET_GDC_COLOR_PLANE
+put_pixel_draw_mode_2:  dw SET_NEC_SET_MODE
+                        dw SET_GDC_COLOR_PLANE_2
                         dw START_NEC_DRAWING
-                        ;--- Third pass
-move_put_pixel_third:   dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
+                        dw CMD_CPY <<8 | 5, move_put_pixel_p3, move_put_pixel_nec_cmd
+                        ;--- Plane 3
+                        dw CMD_DFI<< 8
+move_put_pixel_p3:      dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
                         dw SET_NEC_MASK_REGISTER, 0x0
-move_put_pixel_color2:  dw SET_GDC_COLOR_PLANE
+put_pixel_draw_mode_3:  dw SET_NEC_SET_MODE
+                        dw SET_GDC_COLOR_PLANE_3
+                        dw START_NEC_DRAWING
+                        dw CMD_CPY <<8 | 5, move_put_pixel_p4, move_put_pixel_nec_cmd
+                        ;--- Plane 4
+                        dw CMD_DFI<< 8
+move_put_pixel_p4:      dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
+                        dw SET_NEC_MASK_REGISTER, 0x0
+put_pixel_draw_mode_4:  dw SET_NEC_SET_MODE
+                        dw SET_GDC_COLOR_PLANE_4
                         dw START_NEC_DRAWING
 
                         dw CMD_EOF << 8
@@ -65,24 +78,13 @@ putpix: ; put (dl) to pixel @(ax,bx)
     mov WORD [$stat], grOk ;All ok for now
     mov si, move_put_pixel_nec_cmd
     call move_p
-    mov di, move_put_pixel_second
-    ; Copy over to second pass
-    movsw
-    movsw
-    movsw
-    movsw
-    movsw
-    mov si, move_put_pixel_nec_cmd
-    mov di, move_put_pixel_third
-    movsw
-    movsw
-    movsw
-    movsw
-    movsw
-    mov si, move_put_pixel_color1
-    call write_color_select_low
-    mov si,move_put_pixel_color2
-    call write_color_select_hi
+
+    mov dl, [curColor]
+    enablePlane dl, 1, put_pixel_draw_mode_1
+    enablePlane dl, 2, put_pixel_draw_mode_2
+    enablePlane dl, 3, put_pixel_draw_mode_3
+    enablePlane dl, 4, put_pixel_draw_mode_4
+
     mov si, move_put_pixel_nec_cmd
     call nec_cmd_exec
     ret
