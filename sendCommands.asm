@@ -82,7 +82,6 @@ SET_NEC_SET_MODE        equ SET_NEC_REPLACE_MODE | 3
     %%done:
 %endmacro
 
-
 nec_color_select_table:
     db 0x00 ;color 0
     db 0x10 ;color 1
