@@ -3,13 +3,14 @@ necStatusPort equ 0x3d0
 necFifoInPort equ 0x3d0
 necFifoOutPort equ 0x3d2
 
-FIGS equ 0b01001100
-CURS equ 0b01001001
-WDAT equ 0b00100000
-PRAM equ 0b01110000
-FIGD equ 0b01101100
-MASK equ 0x4a
-CURD equ 0b11100000
+FIGS  equ 0b01001100
+CURS  equ 0b01001001
+WDAT  equ 0b00100000
+PRAM  equ 0b01110000
+FIGD  equ 0b01101100
+GCHRD equ 0b01101000
+MASK  equ 0x4a
+CURD  equ 0b11100000
 
 ; Idea for a simple command based NEC Card Programmer
 ; * Everything is aligned to 16bit!
@@ -55,6 +56,7 @@ GDC_CTRL_REG    equ 14
 GDC_BLUE_REG    equ 15
 
 START_NEC_DRAWING       equ CMD_COL << 8  | 0<<8 | FIGD
+START_NEC_FILLING       equ CMD_COL << 8  | 0<<8 | GCHRD
 WRITE_NEC_PRAM_8bit     equ CMD_COL << 8  | 1<<8 | PRAM
 WRITE_NEC_PRAM_16bit    equ CMD_COL << 8  | 2<<8 | PRAM
 SET_NEC_REPLACE_MODE    equ CMD_COL << 8  | 0<<8 | WDAT
@@ -62,6 +64,8 @@ SET_NEC_MASK_REGISTER   equ CMD_COL << 8  | 2<<8 | MASK
 SET_NEC_CURSOR          equ CMD_COL << 8  | 3<<8 | CURS
 SET_GDC_COLOR_PLANE     equ CMD_GDC << 8  | GDC_CTRL_REG << 8 | 0x20
 SET_GDC_LINE_PARAM      equ CMD_COL << 8  | 9<<8 | FIGS
+SET_GDC_RECT_PARAM      equ CMD_COL << 8  | 0b01000000 << 8 | FIGS ; Rectangle and DIR 0
+SET_GDC_GCHAR_PARAM      equ CMD_COL << 8  | 0b10000110 << 8 | FIGS
 SET_GDC_COLOR_PLANE_1   equ SET_GDC_COLOR_PLANE  | 0b0001
 SET_GDC_COLOR_PLANE_2   equ SET_GDC_COLOR_PLANE  | 0b0010
 SET_GDC_COLOR_PLANE_3   equ SET_GDC_COLOR_PLANE  | 0b1001
@@ -273,7 +277,7 @@ write_color_select_hi: ; Color given in dl, writes the first pass params into in
     mov al,dl
     mov bx, nec_color_select_table
     xlatb
-    shr al,1
+    shr al,1echi
     shr al,1
     shr al,1
     shr al,1

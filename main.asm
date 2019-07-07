@@ -71,7 +71,7 @@ $poly		dw	EMULATE	; draw polygon.
 				; ax=8 fill polygon at es:[bx] with (cx) points
 $dbar		dw	EMULATE	; bar fill (cpx,cpy,ax,bx)=x0,y0,x1,y1
 				; (bx,cx)=dx,dy for 3d (with outline)
-$patbar		dw	EMULATE	; pattern bar (no outline)
+ 		    dw	patbar	; pattern bar (no outline)
 $darc		dw	EMULATE	; draw arc
 $piesl		dw	EMULATE	; (ax,bx)= start ang, end ang
 				; (cx,dx)= x radius, y radius
@@ -153,6 +153,7 @@ lineStyle dw 0xffff
 %include "init.asm"
 %include "basicDrawing.asm"
 %include "line.asm"
+%include "rectangle.asm"
 
 
 default_line_styles:
