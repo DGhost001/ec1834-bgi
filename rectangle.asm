@@ -144,6 +144,9 @@ fill_p:
     ret
 
 patbar:
+    push ds
+    pop es
+    mov WORD [$stat], grOk ;All ok for now
     xchg ax, cx
     xchg bx, dx
     xchg [curX], cx
@@ -164,7 +167,7 @@ patbar:
     mov si, default_fill_styles
     add di, 2
     add si, ax
-    times 8 movsb
+    times 4 movsw
     mov si,  filledArea
     call nec_cmd_exec
     pop dx
