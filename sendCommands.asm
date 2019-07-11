@@ -178,16 +178,16 @@ cmd_eof:
     ret
 
 cmd_cpy:
-    mov al, cl
+    mov cl, al ; al -> cl byte count
     xor ch, ch
     lodsw
-    mov ax, di
+    mov di, ax
     lodsw
     push si
-    mov ax, si
+    mov si, ax
     rep movsw
     pop si
-    ret
+    jmp nec_cmd_exec
 
 cmd_cal:
     lodsw
@@ -205,7 +205,7 @@ cmd_sub:
     push si
     call ax
     pop si
-    ret
+    jmp nec_cmd_exec
 
 waitForNecReady: ; Wait for the NEC to signal cmd finished, will change no registers
     push cx
@@ -277,10 +277,7 @@ write_color_select_hi: ; Color given in dl, writes the first pass params into in
     mov al,dl
     mov bx, nec_color_select_table
     xlatb
-    shr al,1echi
-    shr al,1
-    shr al,1
-    shr al,1
+    times 4 shr al,1
     and BYTE [si], 0xf0
     or [si], al
     pop bx
