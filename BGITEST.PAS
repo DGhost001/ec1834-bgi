@@ -90,18 +90,24 @@ begin
  end;
 end;
 
-procedure init;
+procedure init(gr:word);
 var driverId, mode: integer;
     i:word;
 begin
-     driverId := installuserdriver('debug',NIL);
+     if gr = 0 then begin
+       driverId := installuserdriver('debug',NIL);
 (*     driverId := CGA; *)
 
-     if driverId = grError then begin
-        writeln('Error, failed to install ec1834 driver');
-        halt(1)
+       if driverId = grError then begin
+          writeln('Error, failed to install ec1834 driver');
+          halt(1)
+       end;
+
+       mode := 0 ;
+     end else begin
+         driverId := VGA;
+         mode := 2;
      end;
-     mode := 0 ;
      initgraph(driverId,mode, 'd:\bgi\');
 
      if graphResult <> grOk then begin
@@ -183,17 +189,74 @@ begin
      writeln('Line Count:', linecount);
      writeln('Ms per Line:', (performance*1000):6:3);
 end;
-var test:word;
+
+procedure fillbartest;
+var style: word;
+    color: word;
+    hs,ms,ss,mss : word;
+    he,me,se,mse : word;
+    linecount : word;
+    performance: double;
 begin
- writeln('Choose Test');
- writeln(' 0 ... Color Bar');
- writeln(' 1 ... Cube');
- write('Chose:');
- readln(test);
- init;
- if test = 0 then begin
-  colorBarTest;
- end else begin
-  cube;
+  linecount := 0;
+  getTime(hs,ms,ss,mss);
+
+  for color:= 0 to 15 do begin
+    for style:= 0 to 11 do begin
+      setfillstyle(style,color);
+      bar(style*50,color*30, style*50+45, color*30+25);
+      inc(linecount);
+    end
+  end;
+  getTime(he, me, se, mse);
+  performance := (he*3600 + me * 60 + se + mse/100.0)-
+                 (hs*3600 + ms * 60 + ss + mss/100.0);
+  performance := performance / linecount;
+  sound(440); delay(100); nosound;
+  sound(440); delay(100); nosound;
+  sound(440); delay(100); nosound;
+
+  readln;
+  closeGraph;
+  writeln('Draw Start: ',hs,':',ms,':',ss,'.',mss);
+  writeln('Draw End: ',he,':',me,':',se,'.',mse);
+  writeln('Bar Count:', linecount);
+  writeln('Ms per Bar:', (performance*1000):6:3);
+
+end;
+
+
+
+var test, mode:word;
+begin
+ clrscr;
+ mode := 0;
+ if ParamCount > 0 then begin
+    if ParamStr(1) = 'VGA' then begin
+         writeln('Using VGA driver');
+         mode := 1;
+    end else begin
+         writeln('Parameter not recognized.');
+         halt(1);
+    end;
  end;
+
+ repeat
+  writeln;
+  writeln('Choose Test');
+  writeln(' 0 ... Color Bar');
+  writeln(' 1 ... Cube');
+  writeln(' 2 ... fill Bar Test');
+  writeln(' 9 ... Quit');
+  write('Chose:');
+  readln(test);
+  if test < 3 then init(mode);
+  if test = 0 then begin
+   colorBarTest;
+  end else if test = 1 then begin
+   cube;
+  end else if test = 2 then begin
+   fillbartest;
+  end;
+ until test = 9
 end.
