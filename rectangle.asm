@@ -41,38 +41,42 @@ rect_draw_mode_4:           dw SET_NEC_MASK_MODE
 
 filledArea:
                             dw CMD_DFI<<8
-fill_draw_plane_1:          dw SET_GDC_GCHAR_PARAM, 0, 0, 0
+                            dw CMD_WFI<<8
+fill_draw_plane_1:          dw SET_GDC_GCHAR_PARAM, 0b00010110, 0, 0, 0
                             dw SET_NEC_CURSOR,0,0     ; Move cursor to back to start
                             dw SET_NEC_MASK_REGISTER, 0x0
 fill_mode_1:                dw SET_NEC_MASK_MODE
-fill_style:                 dw WRITE_NEC_PRAM_16bit | 8,0x0, 0x0, 0x0, 0x0
+fill_style:                 dw WRITE_NEC_PRAM_64bit | 8,0xffff, 0xffff, 0xffff, 0xffff
                             dw SET_GDC_COLOR_PLANE_1
                             dw START_NEC_FILLING
-                            dw CMD_CPY <<8 | 9, fill_draw_plane_2, fill_draw_plane_1
+                            dw CMD_CPY <<8 | 10, fill_draw_plane_2, fill_draw_plane_1
 
                             dw CMD_DFI<<8
-fill_draw_plane_2:          dw SET_GDC_GCHAR_PARAM, 0, 0, 0
+fill_draw_plane_2:          dw SET_GDC_GCHAR_PARAM, 0b00010110, 0, 0, 0
                             dw SET_NEC_CURSOR,0,0     ; Move cursor to back to start
                             dw SET_NEC_MASK_REGISTER, 0x0
 fill_mode_2:                dw SET_NEC_MASK_MODE
+                            dw CMD_WFI<<8
                             dw SET_GDC_COLOR_PLANE_2
                             dw START_NEC_FILLING
-                            dw CMD_CPY <<8 | 9, fill_draw_plane_3, fill_draw_plane_1
+                            dw CMD_CPY <<8 | 10, fill_draw_plane_3, fill_draw_plane_1
 
                             dw CMD_DFI<<8
-fill_draw_plane_3:          dw SET_GDC_GCHAR_PARAM, 0, 0, 0
+fill_draw_plane_3:          dw SET_GDC_GCHAR_PARAM, 0b00010110, 0, 0, 0
                             dw SET_NEC_CURSOR,0,0     ; Move cursor to back to start
                             dw SET_NEC_MASK_REGISTER, 0x0
 fill_mode_3:                dw SET_NEC_MASK_MODE
+                            dw CMD_WFI<<8
                             dw SET_GDC_COLOR_PLANE_3
                             dw START_NEC_FILLING
-                            dw CMD_CPY <<8 | 9, fill_draw_plane_4, fill_draw_plane_1
+                            dw CMD_CPY <<8 | 10, fill_draw_plane_4, fill_draw_plane_1
 
                             dw CMD_DFI<<8
-fill_draw_plane_4:          dw SET_GDC_GCHAR_PARAM, 0, 0, 0
+fill_draw_plane_4:          dw SET_GDC_GCHAR_PARAM, 0b00010110, 0, 0, 0
                             dw SET_NEC_CURSOR,0,0     ; Move cursor to back to start
                             dw SET_NEC_MASK_REGISTER, 0x0
 fill_mode_4:                dw SET_NEC_MASK_MODE
+                            dw CMD_WFI<<8
                             dw SET_GDC_COLOR_PLANE_4
                             dw START_NEC_FILLING
                             dw CMD_EOF<<8
@@ -133,7 +137,7 @@ fill_p:
     mov [si+3], bx
     mov [si+5], ax
     mov [si+7], ax
-    add si,8
+    add si,10
     pop bx
     pop ax
     call move_p
@@ -157,12 +161,13 @@ patbar:
     mov si, fill_draw_plane_1
     call fill_p
     mov dl, [curFillColor]
-    enablePlane dl, 1, fill_mode_1
-    enablePlane dl, 2, fill_mode_2
-    enablePlane dl, 3, fill_mode_3
-    enablePlane dl, 4, fill_mode_4
-    mov ax,[curFillStyle]
-    times 4 shl ax,1
+    enablePlaneSet dl, 1, fill_mode_1
+    enablePlaneSet dl, 2, fill_mode_2
+    enablePlaneSet dl, 3, fill_mode_3
+    enablePlaneSet dl, 4, fill_mode_4
+    mov al,[curFillStyle]
+    xor ah,ah
+    times 3 shl ax,1
     mov di, fill_style
     mov si, default_fill_styles
     add di, 2

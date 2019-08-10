@@ -141,8 +141,8 @@ $coltbl dw	9090h		; color tables
 
 modeToUse db 0
 curColor  db 15
-curFillColor db 0
-curFillStyle db 0
+curFillColor db 15
+curFillStyle db 1
 curX      dw 0
 curY      dw 0
 lineStyle dw 0xffff

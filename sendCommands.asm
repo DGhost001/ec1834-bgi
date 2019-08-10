@@ -59,13 +59,14 @@ START_NEC_DRAWING       equ CMD_COL << 8  | 0<<8 | FIGD
 START_NEC_FILLING       equ CMD_COL << 8  | 0<<8 | GCHRD
 WRITE_NEC_PRAM_8bit     equ CMD_COL << 8  | 1<<8 | PRAM
 WRITE_NEC_PRAM_16bit    equ CMD_COL << 8  | 2<<8 | PRAM
+WRITE_NEC_PRAM_64bit    equ CMD_COL << 8  | 8<<8 | PRAM
 SET_NEC_REPLACE_MODE    equ CMD_COL << 8  | 0<<8 | WDAT
 SET_NEC_MASK_REGISTER   equ CMD_COL << 8  | 2<<8 | MASK
 SET_NEC_CURSOR          equ CMD_COL << 8  | 3<<8 | CURS
 SET_GDC_COLOR_PLANE     equ CMD_GDC << 8  | GDC_CTRL_REG << 8 | 0x20
 SET_GDC_LINE_PARAM      equ CMD_COL << 8  | 9<<8 | FIGS
 SET_GDC_RECT_PARAM      equ CMD_COL << 8  | 0b01000000 << 8 | FIGS ; Rectangle and DIR 0
-SET_GDC_GCHAR_PARAM      equ CMD_COL << 8  | 0b10000110 << 8 | FIGS
+SET_GDC_GCHAR_PARAM     equ CMD_COL << 8  | 7 << 8 | FIGS
 SET_GDC_COLOR_PLANE_1   equ SET_GDC_COLOR_PLANE  | 0b0001
 SET_GDC_COLOR_PLANE_2   equ SET_GDC_COLOR_PLANE  | 0b0010
 SET_GDC_COLOR_PLANE_3   equ SET_GDC_COLOR_PLANE  | 0b1001
@@ -83,6 +84,16 @@ SET_NEC_SET_MODE        equ SET_NEC_REPLACE_MODE | 3
         jmp %%done
     %%select:
         mov WORD [%3], SET_NEC_MASK_MODE
+    %%done:
+%endmacro
+
+%macro enablePlaneSet 3
+    test %1, (1<<(%2-1))
+    jnz %%select
+        mov WORD [%3], SET_NEC_CLEAR_MODE
+        jmp %%done
+    %%select:
+        mov WORD [%3], SET_NEC_SET_MODE
     %%done:
 %endmacro
 
@@ -142,6 +153,15 @@ cmd_nop:
 ;----- The NEC Command -----
 cmd_col:
     ;call waitForNecReady
+    ;Prevent FIFO overruns
+    mov cx,ax
+    mov dx, necFifoInPort
+    cmd_nec_send_wait1:
+    in al,dx
+    test al,2
+    jnz cmd_nec_send_wait1
+    mov ax, cx
+
     mov dx, necCmdPort
     out dx,al
     mov cl,ah
@@ -151,10 +171,19 @@ cmd_col:
     mov dx, necFifoInPort
     ;call waitForFifoEmpty
     cmd_nec_send_param:
+        ;Prevent FIFO overruns
+        in al,dx
+        test al,2
+        jnz cmd_nec_send_param
         lodsw
         out dx,al
         dec cx
         jz nec_cmd_exec
+        ;Prevent FIFO overruns
+        cmd_nec_send_param_wait2:
+        in al,dx
+        test al,2
+        jnz cmd_nec_send_param_wait2
         mov al,ah
         out dx,al
     loop cmd_nec_send_param
@@ -167,11 +196,25 @@ cmd_gdc:
     jmp nec_cmd_exec
 
 cmd_wfi:
-    call waitForFifoEmpty
+    mov cx,-1
+    mov dx,necStatusPort
+    cmd_wfi_waitForFifoEmpty_Loop:
+        in al,dx
+        test al,2
+        jz cmd_wfi_waitForFifoEmpty_ready
+    loop cmd_wfi_waitForFifoEmpty_Loop
+cmd_wfi_waitForFifoEmpty_ready:
     jmp nec_cmd_exec
 
 cmd_dfi:
-    call waitForNecReady
+    mov cx, -1
+    mov dx, necStatusPort
+    cmd_dfi_waitForNecReady_Loop:
+        in al,dx
+        test al,8
+        jz cmd_dfi_waitForNecReady_ready
+    loop cmd_dfi_waitForNecReady_Loop
+cmd_dfi_waitForNecReady_ready:
     jmp nec_cmd_exec
 
 cmd_eof:

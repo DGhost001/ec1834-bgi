@@ -216,13 +216,15 @@ begin
   sound(440); delay(100); nosound;
   sound(440); delay(100); nosound;
 
+(*  readln;*)
+  setfillstyle(11,10);
+  bar(160,120,480,360);
   readln;
   closeGraph;
   writeln('Draw Start: ',hs,':',ms,':',ss,'.',mss);
   writeln('Draw End: ',he,':',me,':',se,'.',mse);
   writeln('Bar Count:', linecount);
   writeln('Ms per Bar:', (performance*1000):6:3);
-
 end;
 
 
