@@ -18,7 +18,7 @@ Mode0PageTable:
     times 16 dd 0x0
 
 Mode1PageTable:
-    times 4  dd 0x0, (350*640*4) / 8
+    times 4  dd 0x0, 0x50*350
 
 ModeTable:
     dw mode0InitSequence, Mode0PageTable, 640-1, 480-1
