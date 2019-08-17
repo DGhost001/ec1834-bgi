@@ -150,7 +150,7 @@ fill_p:
 patbar:
     push ds
     pop es
-    mov WORD [$stat], grOk ;All ok for now
+    mov BYTE [$stat], grOk ;All ok for now
     xchg ax, cx
     xchg bx, dx
     xchg [curX], cx

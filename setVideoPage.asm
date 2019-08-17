@@ -35,9 +35,10 @@ setVisibleVideoPage:
     mov si, SwitchPageSequence_page
     mov [si+2], ax
     mov ax, [$yres]
+    inc ax
     times 4 shl al, 1
     add dl, al
-    mov [si+3], dl
+    mov [si+4], dl
 
     ; Upload it to the GDC
     mov si, SwitchPageSequence

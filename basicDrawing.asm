@@ -73,7 +73,7 @@ move_p: ; set c.p. (ax,bx) = (x,y)
     ret
 
 move:
-    mov WORD [$stat], grOk ;All ok for now
+    mov BYTE [$stat], grOk ;All ok for now
     mov si, move_nec_cmd
     call move_p
     call nec_cmd_exec
@@ -81,7 +81,9 @@ move:
 
 
 putpix: ; put (dl) to pixel @(ax,bx)
-    mov WORD [$stat], grOk ;All ok for now
+    push ds
+    pop es
+    mov BYTE [$stat], grOk ;All ok for now
     mov si, move_put_pixel_nec_cmd
     call move_p
 

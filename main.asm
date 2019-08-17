@@ -148,6 +148,21 @@ curY      dw 0
 lineStyle dw 0xffff
 activePage dw 0
 
+%macro debug 1
+    push ax
+    push bx
+    push cx
+    mov ah, 0x0A
+    mov al, %1
+    mov bh,0
+    mov bl,7
+    mov cx, 1
+    int 0x10
+    pop cx
+    pop bx
+    pop ax
+    ret
+%endmacro
 
 %include "install.asm"
 %include "sendCommands.asm"

@@ -115,7 +115,7 @@ line_p:
 line:
     push ds
     pop es
-    mov WORD [$stat], grOk ;All ok for now
+    mov BYTE [$stat], grOk ;All ok for now
     push WORD [curX] ; Backup the current x pos
     push WORD [curY] ; Backup the current y pos
 
@@ -147,7 +147,7 @@ line:
     ret
 
 vect:
-    mov WORD [$stat], grOk ;All ok for now
+    mov BYTE [$stat], grOk ;All ok for now
     push WORD [curX] ; Backup the current x pos
     push WORD [curY] ; Backup the current y pos
     mov [curX], ax
