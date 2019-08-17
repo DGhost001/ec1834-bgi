@@ -1,8 +1,64 @@
+mode0InitSequence:
+    dw CMD_EOF << 8
+
+mode1InitSequence:
+    dw SET_SYNC_SETTINGS ; 640x350 @ 70Hz - VGA Standard Timing
+        db 0x02, ; Graphics, no DRAM refresh
+        db 0x26, ; Active Horz Words - 640 Pixel
+        db 0x45, ; HS-1 = 5; VS = 2
+        db 0x04, ; HFP-1 = 1
+        db 0x01, ; HBP-1 = 1
+        db 0x25, ; VFP = 37
+        db 0x5e, ; AL = 350
+        db 0x79  ; VBP = 60
+    dw SET_PITCH_SETTINGS,0x50
+    dw CMD_EOF << 8
+
+Mode0PageTable:
+    times 16 dd 0x0
+
+Mode1PageTable:
+    times 4  dd 0x0, (350*640*4) / 8
+
+ModeTable:
+    dw mode0InitSequence, Mode0PageTable, 640-1, 480-1
+    dw mode1InitSequence, Mode1PageTable, 640-1, 350-1
+
+; Function computes the current draw offset.
+; Pass the page number in ax
+; The offset is returned in dx:ax.
+getCurrentDrawOffset:
+    mov bx, [modeToUse]
+    times 3 shl bx, 1
+    add bx, ModeTable
+    mov bx, [bx+2] ; Load the address of the PageTable for the current mode
+    shl ax, 1
+    add bx, ax
+    mov ax, [bx]
+    mov dx, [bx+2]
+    and dx, 0x3
+    ret
+
 init:
     mov WORD [$stat], grOk ;All ok for now
     mov ah, 0
     mov al, 8
     int 0x10
+
+    mov bx, [modeToUse]
+    times 3 shl bx,1
+    add bx, ModeTable
+    mov si, [bx]
+    call  nec_cmd_exec
+
+    mov ax, [bx + 4]
+    mov WORD [$xres], ax
+    mov WORD [$xefres], ax
+    mov ax, [bx + 6]
+    mov WORD [$yres], ax
+    mov WORD [$yefres],ax
+    xor ax,ax
+    mov [activePage], ax
     ret
 
 post:
@@ -65,7 +121,8 @@ clear:
     mov WORD [$stat], grOk ;All ok for now
     mov si, clearNecSequencePrepare
     call nec_cmd_exec
-    mov cx,480
+    mov cx,[$yres]
+    add cx, 1
     clear_LineLoop:
         push cx
         mov si, clearNecClearLine

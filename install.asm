@@ -1,3 +1,13 @@
+NumberOfSupportedModes EQU 2
+
+MODE1:	db	24, '640 x 480 16 Colors Mode', 0
+MODE2:  db  24, '640 x 350 16 Colors Mode', 0
+
+Mode_Table:
+    dw MODE1
+    dw MODE2
+
+
 installFunctionTable:
     dw install_device
     dw install_mode_query
@@ -23,8 +33,8 @@ install_device:
     push ds
     pop es
     mov bx,statusTable
-    or cl,cl
-    jnz install_device_unsuported_mode
+    cmp cx, NumberOfSupportedModes
+    jge install_device_unsuported_mode
     mov [modeToUse], cl
     xor ax,ax
     mov [curX], ax
@@ -37,16 +47,17 @@ install_device_unsuported_mode:
 
 install_mode_query:
     mov WORD [$stat], grOk ;All ok for now
-    mov cx,1
+    mov cx,NumberOfSupportedModes
     ret
-MODE1:	db	24, '640 x 480 16 Colors Mode', 0
-
 
 install_mode_name:
     mov WORD [$stat], grOk ;All ok for now
-    or cx,cx
-    jnz install_device_unsuported_mode
+    cmp cx, NumberOfSupportedModes
+    jge install_device_unsuported_mode
     push ds
     pop es
-    mov bx, MODE1
+    mov bx, cx
+    shl bx,1
+    add bx, Mode_Table
+    mov bx, [bx]
     ret

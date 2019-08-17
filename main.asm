@@ -146,6 +146,7 @@ curFillStyle db 1
 curX      dw 0
 curY      dw 0
 lineStyle dw 0xffff
+activePage dw 0
 
 
 %include "install.asm"
@@ -154,6 +155,7 @@ lineStyle dw 0xffff
 %include "basicDrawing.asm"
 %include "line.asm"
 %include "rectangle.asm"
+%include "setVideoPage.asm"
 
 
 default_line_styles:
@@ -187,8 +189,8 @@ bitmap_util_table:
 	dw bitmap_putpix
 	dw bitmap_getpix
 	dw bitmap_bits_per_pixel
-	dw bitmap_set_draw_page
-	dw bitmap_set_visual_page
+	dw setActiveVideoPage
+	dw setVisibleVideoPage
 	dw bitmap_setwritemode
 
 color:
@@ -292,10 +294,4 @@ bitmap_bits_per_pixel:
     retf
 
 bitmap_setwritemode:
-    retf
-
-bitmap_set_draw_page:
-    retf
-
-bitmap_set_visual_page:
     retf

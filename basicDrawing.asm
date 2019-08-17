@@ -64,6 +64,12 @@ move_p: ; set c.p. (ax,bx) = (x,y)
     mov ax,0x0101 ; A Good pixel mask for the first pixel
     shl ax,cl     ; Move the mask to the correct pixel
     mov [si+8], ax
+
+    mov ax, [activePage]
+    call getCurrentDrawOffset ; Now get the current draw offset
+    add [si+2], ax
+    add [si+4], dx
+
     ret
 
 move:

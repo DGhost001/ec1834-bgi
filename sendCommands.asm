@@ -11,6 +11,8 @@ FIGD  equ 0b01101100
 GCHRD equ 0b01101000
 MASK  equ 0x4a
 CURD  equ 0b11100000
+SYNC  equ 0b00001111
+PITCH equ 0b01000111
 
 ; Idea for a simple command based NEC Card Programmer
 ; * Everything is aligned to 16bit!
@@ -59,6 +61,7 @@ START_NEC_DRAWING       equ CMD_COL << 8  | 0<<8 | FIGD
 START_NEC_FILLING       equ CMD_COL << 8  | 0<<8 | GCHRD
 WRITE_NEC_PRAM_8bit     equ CMD_COL << 8  | 1<<8 | PRAM
 WRITE_NEC_PRAM_16bit    equ CMD_COL << 8  | 2<<8 | PRAM
+WRITE_NEC_PRAM_24bit    equ CMD_COL << 8  | 3<<8 | PRAM
 WRITE_NEC_PRAM_64bit    equ CMD_COL << 8  | 8<<8 | PRAM
 SET_NEC_REPLACE_MODE    equ CMD_COL << 8  | 0<<8 | WDAT
 SET_NEC_MASK_REGISTER   equ CMD_COL << 8  | 2<<8 | MASK
@@ -67,6 +70,8 @@ SET_GDC_COLOR_PLANE     equ CMD_GDC << 8  | GDC_CTRL_REG << 8 | 0x20
 SET_GDC_LINE_PARAM      equ CMD_COL << 8  | 9<<8 | FIGS
 SET_GDC_RECT_PARAM      equ CMD_COL << 8  | 0b01000000 << 8 | FIGS ; Rectangle and DIR 0
 SET_GDC_GCHAR_PARAM     equ CMD_COL << 8  | 7 << 8 | FIGS
+SET_SYNC_SETTINGS       equ CMD_COL << 8  | 9 << 8 | SYNC
+SET_PITCH_SETTINGS      equ CMD_COL << 8  | 1 << 8 | PITCH
 SET_GDC_COLOR_PLANE_1   equ SET_GDC_COLOR_PLANE  | 0b0001
 SET_GDC_COLOR_PLANE_2   equ SET_GDC_COLOR_PLANE  | 0b0010
 SET_GDC_COLOR_PLANE_3   equ SET_GDC_COLOR_PLANE  | 0b1001
