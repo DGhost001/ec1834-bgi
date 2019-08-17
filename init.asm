@@ -28,11 +28,12 @@ ModeTable:
 ; Pass the page number in ax
 ; The offset is returned in dx:ax.
 getCurrentDrawOffset:
-    mov bx, [modeToUse]
+    mov bl, BYTE [modeToUse]
+    xor bh,bh
     times 3 shl bx, 1
     add bx, ModeTable
     mov bx, [bx+2] ; Load the address of the PageTable for the current mode
-    shl ax, 1
+    times 2 shl ax, 1
     add bx, ax
     mov ax, [bx]
     mov dx, [bx+2]
@@ -40,16 +41,24 @@ getCurrentDrawOffset:
     ret
 
 init:
-    mov WORD [$stat], grOk ;All ok for now
+    push ds
+    pop es
+
+    mov BYTE [$stat], grOk ;All ok for now
     mov ah, 0
     mov al, 8
     int 0x10
 
-    mov bx, [modeToUse]
+    mov bl, [modeToUse]
+    xor bh,bh
     times 3 shl bx,1
     add bx, ModeTable
     mov si, [bx]
+
+
+    push bx
     call  nec_cmd_exec
+    pop bx
 
     mov ax, [bx + 4]
     mov WORD [$xres], ax
@@ -59,10 +68,11 @@ init:
     mov WORD [$yefres],ax
     xor ax,ax
     mov [activePage], ax
+
     ret
 
 post:
-    mov WORD [$stat], grOk ;All ok for now
+    mov BYTE [$stat], grOk ;All ok for now
     xor ah,0
     mov al,3
     int 0x10
@@ -118,7 +128,7 @@ clearNecSequenceFinish:
     dw CMD_EOF << 8
 
 clear:
-    mov WORD [$stat], grOk ;All ok for now
+    mov BYTE [$stat], grOk ;All ok for now
     mov si, clearNecSequencePrepare
     call nec_cmd_exec
     mov cx,[$yres]
