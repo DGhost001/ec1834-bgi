@@ -7,11 +7,16 @@ SwitchPageSequence_page:    dw WRITE_NEC_PRAM_24bit, 0, 0
 
 setActiveVideoPage:
     push ax
+    push ds
+    push cs
+    pop ds
+
     cmp al, 16
     jge setActiveVideoPage_End
     xor ah,ah
     mov [activePage], ax
 setActiveVideoPage_End:
+    pop ds
     pop ax
     retf
 
@@ -23,6 +28,9 @@ setVisibleVideoPage:
     push dx
     push es
     push si
+    push ds
+    push cs
+    pop  ds
 
     ; Get es to point into ds
     push ds
@@ -44,6 +52,7 @@ setVisibleVideoPage:
     mov si, SwitchPageSequence
     call nec_cmd_exec
 
+    pop ds
     pop si
     pop es
     pop dx
