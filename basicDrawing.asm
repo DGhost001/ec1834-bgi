@@ -81,13 +81,14 @@ move:
 
 
 putpix: ; put (dl) to pixel @(ax,bx)
+    push dx
     push ds
     pop es
     mov BYTE [$stat], grOk ;All ok for now
     mov si, move_put_pixel_nec_cmd
     call move_p
+    pop dx
 
-    mov dl, [curColor]
     enablePlane dl, 1, put_pixel_draw_mode_1
     enablePlane dl, 2, put_pixel_draw_mode_2
     enablePlane dl, 3, put_pixel_draw_mode_3
