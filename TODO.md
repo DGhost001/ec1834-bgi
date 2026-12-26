@@ -107,9 +107,9 @@ the driver returned, while the GDC was still drawing its last pass.
 - [ ] Do not send again what the GDC still has (pattern, mask, mode)
 - [x] FIFO: after "empty", send up to 16 bytes without asking after each
 - [ ] Bitmaps by DMA in the blanking; compare with the CPU path
-- [ ] Flood fill: most of the time goes into reading rows. Areas with many narrow
-      parts read the same rows again for each part: 60 columns of 90 rows take
-      about 40 s. Better go through the area row by row.
+- [x] Flood fill goes row by row, and a row that is needed in many places is read
+      once: 60 columns of 90 rows take 7.7 s instead of about 40 s. A simple
+      area is limited by reading, 3.7 ms per row.
 
 ## 7 Real EC 1834
 - [ ] Fill patterns: the GDC runs back and forth and turns the pattern itself.

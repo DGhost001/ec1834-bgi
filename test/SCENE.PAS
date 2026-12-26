@@ -634,6 +634,9 @@ begin
   Start('text char colour 15'); OutTextXY(0, 0, 'The quick brown fox jumps over the lazy dog'); Stop(43);
   ClearDevice;
   Start('flood fill 100x100'); SetColor(15); Rectangle(100, 100, 199, 199); FloodFill(150, 150, 15); Stop(1);
+  ClearDevice; Rectangle(0, 100, 600, 200);
+  for i := 1 to 59 do Line(i * 10, 110, i * 10, 200);
+  Start('flood fill, 60 columns'); FloodFill(5, 105, 15); Stop(1);
   size := ImageSize(0, 0, 63, 63);
   GetMem(p, size);
   Start('getimage 64x64'); for i := 1 to 10 do GetImage(100, 100, 163, 163, p^); Stop(10);
