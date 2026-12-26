@@ -146,26 +146,11 @@ curFillStyle db 1
 curX      dw 0
 curY      dw 0
 lineStyle dw 0xffff
-activePage dw 0
-
-%macro debug 1
-    push ax
-    push bx
-    push cx
-    mov ah, 0x0A
-    mov al, %1
-    mov bh,0
-    mov bl,7
-    mov cx, 1
-    int 0x10
-    pop cx
-    pop bx
-    pop ax
-    ret
-%endmacro
+pageOffset dd 0             ; active page, in words of the video RAM
 
 %include "install.asm"
 %include "sendCommands.asm"
+%include "planes.asm"
 %include "init.asm"
 %include "basicDrawing.asm"
 %include "line.asm"
@@ -287,6 +272,8 @@ bitmap_putpix:
     push bx
     push cx
     push dx
+    push si
+    push di
     push bp
     push ds
     push cs
@@ -294,6 +281,8 @@ bitmap_putpix:
     call putpix
     pop ds
     pop bp
+    pop di
+    pop si
     pop dx
     pop cx
     pop bx

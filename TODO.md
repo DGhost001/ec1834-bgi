@@ -7,14 +7,13 @@ Times are from 86Box with the timing fitted to the real machine.
 - [x] `test/run.py`: scenes compared with VGA, times
 
 ## 2 Core
-- [ ] Wait for the end of a drawing with CURD, not with the status. The DRAW
+- [x] Wait for the end of a drawing with CURD, not with the status. The DRAW
       bit drops between the rows of a fill (NEC manual 4-23), so planes were
-      switched too early and large bars got wrong colours. (Tried, works.)
-- [ ] `putpix` skips its first wait: start at `putpixel_nec_seq`. (Tried, works.)
-- [ ] One plane loop for lines, bars and pixels in place of four copies each,
-      with the plane passes below
-- [ ] Remove dead code: `rect_p` and its tables, `waitFor...`,
-      `write_color_select_...`, `cmd_cal`, `cmd_ret`, `cmd_sub`, `debug`
+      switched too early and large bars got wrong colours.
+- [x] `putpix` skipped its first wait
+- [x] One plane loop (`planes.asm`) for lines, bars and pixels, with the plane
+      passes below
+- [x] Dead code removed
 
 ### Plane passes
 The GDC reads and writes both planes of a group (0+1, 2+3) as one word. So
@@ -34,8 +33,8 @@ planes of one group that get the same bit need one pass, not two:
 - XOR needs no pass for planes whose colour bit is 0.
 
 ## 3 Defects
-- [ ] `putpix` does not load the pattern RAM: nothing appears before the first line
-- [ ] `clear` does not select the planes
+- [x] `putpix` does not load the pattern RAM: nothing appears before the first line
+- [x] `clear` does not select the planes
 - [ ] Bars: left column and bottom row missing, narrow bars 8 pixels wide
 - [ ] Fill patterns mirrored (bit 0 is the leftmost pixel) and not aligned to the screen
 - [ ] Resolution of the mode must be in the status table at INSTALL, not at INIT
@@ -43,7 +42,7 @@ planes of one group that get the same bit need one pass, not two:
 - [ ] `Bar3D`: stray line, cause unknown
 - [ ] `post`: `mov ah,0`, not `xor ah,0`
 - [ ] Unsupported functions write a word to `$stat` and destroy the device type
-- [ ] `bitmap_putpix` does not save SI, DI, ES
+- [x] `bitmap_putpix` does not save SI, DI, ES
 
 ## 4 Modes
 - [ ] Error `grNotDetected` if mode 8 is missing (VE89.SYS not loaded)
@@ -61,10 +60,16 @@ planes of one group that get the same bit need one pass, not two:
 - [ ] `savebitmap`, `restorebitmap`
 
 ## 6 Speed
-Now: full bar 6.2 s, clear 1.2 s, 64x64 bar 107 ms, circle with radius 100
-1.2 s, 640 pixel line 19 ms, pixel 1.7 ms.
+| | 2020 | Step 2 |
+|---|---|---|
+| full bar, white | 6.2 s | 2.0 s |
+| clear | 1.2 s | 0.16 s |
+| 64x64 bar, colour 15 / 5 | 107 / 107 ms | 53-64 / 109 ms |
+| circle, radius 100 | 1.2 s | 0.76 s |
+| 640 pixel line, colour 15 / 5 | 19 / 19 ms | 10 / 19-20 ms |
+| pixel, colour 15 | 1.7 ms | 1.2 ms |
 
-- [ ] Fewer plane passes, see above
+- [x] Fewer plane passes, see above
 - [ ] Circles by the GDC, only when `arc` gets equal radii (FIGS with
       DM and DC for the ends). Real ellipses go to EMULATE. The parameters were checked in
       `gdc_arc_sim.py`. Pixels may differ from Borland's circle by one.
@@ -72,7 +77,7 @@ Now: full bar 6.2 s, clear 1.2 s, 64x64 bar 107 ms, circle with radius 100
 - [ ] The circle outline of pie slices and filled ellipses likewise, if the
       kernel's emulation calls `arc`
 - [ ] Solid bars: WDAT for the whole words, masks for the edges
-- [ ] `clear`: WDAT, all planes in one pass
+- [x] `clear`: WDAT, all planes in one pass
 - [ ] Do not send again what the GDC still has (pattern, mask, mode)
 - [ ] FIFO: after "empty", send up to 16 bytes without asking after each
 - [ ] Bitmaps by DMA in the blanking; compare with the CPU path

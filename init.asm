@@ -1,5 +1,5 @@
 mode0InitSequence:
-    dw CMD_EOF << 8
+    dw CMD_END
 
 mode1InitSequence:
     dw SET_SYNC_SETTINGS ; 640x350 @ 70Hz - VGA Standard Timing
@@ -12,7 +12,7 @@ mode1InitSequence:
         db 0x5e, ; AL = 350
         db 0x79  ; VBP = 60
     dw SET_PITCH_SETTINGS,0x50
-    dw CMD_EOF << 8
+    dw CMD_END
 
 Mode0PageTable:
     times 16 dd 0x0
@@ -24,10 +24,8 @@ ModeTable:
     dw mode0InitSequence, Mode0PageTable, 640-1, 480-1
     dw mode1InitSequence, Mode1PageTable, 640-1, 350-1
 
-; Function computes the current draw offset.
-; Pass the page number in ax
-; The offset is returned in dx:ax.
-getCurrentDrawOffset:
+; Offset of the page AX in the current mode, returned in DX:AX. Changes BX.
+getPageOffset:
     mov bl, BYTE [modeToUse]
     xor bh,bh
     times 3 shl bx, 1
@@ -67,81 +65,63 @@ init:
     mov WORD [$yres], ax
     mov WORD [$yefres],ax
     xor ax,ax
-    mov [activePage], ax
+    mov [pageOffset], ax
+    mov [pageOffset + 2], ax
 
     ret
 
 post:
+    call gdc_fence
     mov BYTE [$stat], grOk ;All ok for now
     xor ah,0
     mov al,3
     int 0x10
     ret
 
-clearNecSequencePrepare:
-    ;@TODO: Set Color is missing here
-    dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
-    dw SET_NEC_MASK_REGISTER, 0xffff
-    dw CMD_EOF << 8
+CLEAR_WORDS equ 16000       ; the GDC's counter has 14 bits
 
-clearNecClearLine:
-    dw CMD_COL << 8  | 2<<8 | FIGS
-    db 2 ; LR, TB
-    dw 15 ; 15 Words
-    db 0 ; Align
-    dw CMD_COL << 8 | 15<<8 | WDAT | 2, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+clear_sequence:             ; whole words, so all planes can be written at once
+                    dw CMD_FENCE
+                    dw SET_GDC_COLOR_PLANE_ALL
+clear_cursor:       dw SET_NEC_CURSOR, 0, 0
+                    dw SET_NEC_MASK_REGISTER, 0xffff
+                    dw CMD_END
 
-    dw CMD_COL << 8  | 2<<8 | FIGS
-    db 2 ; LR, TB
-    dw 15 ; 15 Words
-    db 0 ; Align
-    dw CMD_COL << 8 | 15<<8 | WDAT | 2, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-
-    dw CMD_COL << 8  | 2<<8 | FIGS
-    db 2 ; LR, TB
-    dw 15 ; 15 Words
-    db 0 ; Align
-    dw CMD_COL << 8 | 15<<8 | WDAT | 2, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-
-    dw CMD_COL << 8  | 2<<8 | FIGS
-    db 2 ; LR, TB
-    dw 15 ; 15 Words
-    db 0 ; Align
-    dw CMD_COL << 8 | 15<<8 | WDAT | 2, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-
-    dw CMD_COL << 8  | 2<<8 | FIGS
-    db 2 ; LR, TB
-    dw 15 ; 15 Words
-    db 0 ; Align
-    dw CMD_COL << 8 | 15<<8 | WDAT | 2, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-
-    dw CMD_COL << 8  | 2<<8 | FIGS
-    db 2 ; LR, TB
-    dw 5 ; 8 Words
-    db 0 ; Align
-    dw CMD_COL << 8 | 5<<8 | WDAT | 2, 0,0,0,0,0
-
-    dw CMD_EOF << 8
-clearNecSequenceFinish:
-    dw SET_NEC_CURSOR,0,0     ; Move cursor to 0,0
-    dw SET_NEC_MASK_REGISTER, 0x0101
-    dw CMD_EOF << 8
+clear_block:        dw CMD_NEC | 3<<8 | FIGS
+                    db 2                        ; along the line
+clear_count:        dw 0                        ; words - 1
+                    db 0                        ; fills up the last word
+                    dw CMD_NEC | 2<<8 | WDAT | MODE_CLEAR, 0xffff
+                    dw CMD_END
 
 clear:
-    mov BYTE [$stat], grOk ;All ok for now
-    mov si, clearNecSequencePrepare
-    call nec_cmd_exec
-    mov cx,[$yres]
-    add cx, 1
-    clear_LineLoop:
-        push cx
-        mov si, clearNecClearLine
-        call nec_cmd_exec
-        pop cx
-    loop clear_LineLoop
-    mov si, clearNecSequenceFinish
-    call nec_cmd_exec
-    xor ax,ax
+    mov BYTE [$stat], grOk
+    xor ax, ax
     mov [curX], ax
     mov [curY], ax
+    mov ax, [pageOffset]
+    mov [clear_cursor + 2], ax
+    mov ax, [pageOffset + 2]
+    mov [clear_cursor + 4], ax
+    mov si, clear_sequence
+    call nec_cmd_exec
+    mov ax, [$yres]
+    inc ax
+    mov dx, 80
+    mul dx                  ; words of a page
+    clear_next:
+        mov cx, CLEAR_WORDS
+        cmp ax, cx
+        jae clear_send
+        mov cx, ax
+    clear_send:
+        sub ax, cx
+        push ax
+        dec cx
+        mov [clear_count], cx
+        mov si, clear_block
+        call nec_cmd_exec
+        pop ax
+        or ax, ax
+        jnz clear_next
     ret

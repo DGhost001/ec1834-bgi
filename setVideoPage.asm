@@ -1,22 +1,28 @@
 ; This file implementes the switching of the video pages
 ; Not all modes have sufficent Video RAM for pages. See also the VideoPageTable
 
-SwitchPageSequence:
+SwitchPageSequence:         dw CMD_FENCE
 SwitchPageSequence_page:    dw WRITE_NEC_PRAM_24bit, 0, 0
-                            dw CMD_EOF << 8
+                            dw CMD_END
 
 setActiveVideoPage:
     push ax
+    push bx
+    push dx
     push ds
     push cs
     pop ds
 
     cmp al, 16
-    jge setActiveVideoPage_End
+    jae setActiveVideoPage_End
     xor ah,ah
-    mov [activePage], ax
+    call getPageOffset
+    mov [pageOffset], ax
+    mov [pageOffset + 2], dx
 setActiveVideoPage_End:
     pop ds
+    pop dx
+    pop bx
     pop ax
     retf
 
@@ -37,7 +43,7 @@ setVisibleVideoPage:
     pop es
 
     ; Get the offset for the page
-    call getCurrentDrawOffset
+    call getPageOffset
 
     ; Generate the page switch sequence
     mov si, SwitchPageSequence_page
