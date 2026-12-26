@@ -61,10 +61,11 @@ planes of one group that get the same bit need one pass, not two:
 - [ ] `getpix`, needed by the flood fill
 - [ ] Flood fill
 - [ ] XOR (`setwritemode`)
-- [ ] Palette: `palette`, `allpalette`
-- [ ] Background colour: `SetBkColor(c)` calls `palette` with AX = FFFFh, BX = c
+- [x] Palette: `palette`, `allpalette`. The 16 default colours are the BIOS's,
+      others are computed from the EGA colour
+- [x] Background colour: `SetBkColor(c)` calls `palette` with AX = FFFFh, BX = c
       and must change what colour 0 looks like. Pixels stay 0, also in the gaps
-      of fill patterns (measured with Borland's VGA driver). Add a test scene.
+      of fill patterns (measured with Borland's VGA driver).
 - [ ] `savebitmap`, `restorebitmap`
 
 ## 6 Speed

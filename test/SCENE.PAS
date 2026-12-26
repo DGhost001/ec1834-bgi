@@ -1,7 +1,7 @@
 program Scene;
 { SCENE E n: draws scene n with the EC1834 driver, then waits for the test.
-  SCENE V n: draws it with Borland's VGA driver and writes Vn.RAW, one byte
-  a pixel. Messages go to SCENE.LOG. See run.py for the list of scenes. }
+  SCENE V n: draws it with Borland's VGA driver and writes Vn.RAW.
+  Messages go to SCENE.LOG. See run.py for the list of scenes. }
 {$N-}
 uses Dos, Graph;
 
@@ -350,6 +350,27 @@ begin
   SetPalette(2, EGAYellow);
 end;
 
+procedure Background;
+{ The gaps of the patterns and the screen take the background colour. Sets
+  the palette in all other ways, too. }
+var pal: PaletteType;
+begin
+  SetFillStyle(HatchFill, 14);
+  Bar(20, 120, 300, 200);
+  ColorBars;
+  GetPalette(pal);
+  pal.Colors[9] := pal.Colors[2];
+  pal.Colors[10] := EGABrown;
+  SetAllPalette(pal);
+  SetRGBPalette(3, $DD, 0, 0);          { a number }
+  SetRGBPalette(pal.Colors[8], 255, 255, 255);  { or an EGA colour }
+  SetBkColor(1);
+  SetFillStyle(CloseDotFill, 7);
+  Bar(320, 120, 600, 200);
+  SetPalette(1, 12);
+  Log('background ' + S(GetBkColor));
+end;
+
 procedure Overlap;
 { Every colour drawn over every other one: shows planes that are not
   written, or neighbour pixels that are damaged. }
@@ -431,15 +452,16 @@ begin
 end;
 
 procedure SaveRaw;
-var f: File; x, y: Integer; row: array[0..639] of Byte;
+{ rows of 4 x 80 bytes, plane 3 first }
+var f: File; y: Integer; row: array[0..400] of Byte;
 begin
   SetViewPort(0, 0, GetMaxX, GetMaxY, ClipOn);
   Assign(f, 'V' + ParamStr(2) + '.RAW');
-  Rewrite(f, 640);
+  Rewrite(f, 320);
   for y := 0 to lines - 1 do
   begin
-    for x := 0 to 639 do row[x] := GetPixel(x, y);
-    BlockWrite(f, row, 1);
+    GetImage(0, y, 639, y, row);
+    BlockWrite(f, row[4], 1);
   end;
   Close(f);
 end;
@@ -474,6 +496,7 @@ begin
    21: Timing;
    22: Mode400;
    23: ModeChange;
+   25: Background;
   end;
   if isVga then SaveRaw
   else

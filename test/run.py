@@ -32,12 +32,15 @@ NAMES = ['colour bars', 'lines', 'bars', 'rectangles, 3D bar', 'ellipses, pies',
          'text', 'pixels', 'viewport', 'images', 'flood fill', 'line styles',
          'polygon', '640x350, page 1', 'tiny shapes', 'full bar', 'clear',
          'xor lines', 'palette', 'colour over colour', 'true circles',
-         'aspect ratio', 'timing', '640x400, page 1', 'mode changes', 'without VE89.SYS']
+         'aspect ratio', 'timing', '640x400, page 1', 'mode changes', 'without VE89.SYS',
+         'background, palette']
 TIMING = 21
 NO_VE89 = 24
+# Colour numbers and the default colour they look like, 255 = another one
+PALETTES = {17: {1: 4, 2: 14}, 25: {0: 1, 1: 255, 3: 4, 8: 15, 9: 2, 10: 6}}
 # Scenes that share an emulator; the slow ones have fewer companions.
 GROUPS = [[0, 14], [1, 13, 15], [2, 6], [3, 8, 9], [4, 5], [7, 10, 11, 12],
-          [16, 17, 18], [19, 20], [21], [22, 23], [NO_VE89]]
+          [16, 17, 18, 25], [19, 20], [21], [22, 23], [NO_VE89]]
 FLAG = '0x4f0'
 PARTITION = '@@8704'
 VGA = [0x000000, 0x0000aa, 0x00aa00, 0x00aaaa, 0xaa0000, 0xaa00aa, 0xaa5500, 0xaaaaaa,
@@ -56,14 +59,14 @@ def dosbox():
     for f in ('EGAVGA.BGI', 'TRIP.CHR'):
         shutil.copy(TP7 + '/BGI/' + f, ref)
     bat = ['D:\\BIN\\TPC /UD:\\UNITS SCENE.PAS > TPC.OUT']
-    bat += ['SCENE V %d' % n for n in range(NO_VE89) if n != TIMING]
+    bat += ['SCENE V %d' % n for n in range(len(NAMES)) if n not in (TIMING, NO_VE89)]
     open(ref + '/T.BAT', 'w', newline='').write('\r\n'.join(bat) + '\r\n')
     env = dict(os.environ, SDL_VIDEODRIVER='offscreen', SDL_AUDIODRIVER='dummy')
     subprocess.run(['dosbox', '--noprimaryconf', '--nolocalconf', '-set', 'sdl output=texture',
                     '-set', 'cpu cycles=max', '-c', 'mount c ' + ref, '-c', 'mount d ' + TP7,
                     '-c', 'c:', '-c', 'call T.BAT', '-c', 'exit'],
                    env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=100)
-    if not os.path.exists(ref + '/SCENE.EXE') or not os.path.exists(ref + '/V%d.RAW' % (NO_VE89 - 1)):
+    if not os.path.exists(ref + '/SCENE.EXE') or not os.path.exists(ref + '/V%d.RAW' % (len(NAMES) - 1)):
         sys.exit(open(ref + '/TPC.OUT').read().replace('\r', '\n')[-600:] or 'DOSBox failed')
     open(ref + '/done', 'w').write(src)
 
@@ -137,9 +140,12 @@ def indexes(n, palette):
 
 
 def compare(n, palette):
-    vga = np.fromfile('%s/ref/V%d.RAW' % (OUT, n), dtype=np.uint8).reshape(-1, 640)
-    if n == 17:     # the numbers in the RAM stay, the colours change
-        vga = np.choose(vga, [0, 4, 14] + list(range(3, 16))).astype(np.uint8)
+    planes = np.unpackbits(np.fromfile('%s/ref/V%d.RAW' % (OUT, n), dtype=np.uint8)).reshape(-1, 4, 640)
+    vga = planes[:, 0] * 8 + planes[:, 1] * 4 + planes[:, 2] * 2 + planes[:, 3]
+    colors = list(range(16))    # the numbers in the RAM stay, the colours change
+    for i, c in PALETTES.get(n, {}).items():
+        colors[i] = c
+    vga = np.choose(vga, colors).astype(np.uint8)
     pic, ec = indexes(n, palette)
     if ec.shape != vga.shape:
         return -1
@@ -149,7 +155,7 @@ def compare(n, palette):
     diff[bad] = (255, 255, 0)
     diff[bad & (ec == 0)] = (255, 0, 0)
     diff[bad & (vga == 0)] = (0, 255, 0)
-    Image.fromarray(np.hstack([rgb[vga], pic, diff])).save('%s/cmp%d.png' % (OUT, n))
+    Image.fromarray(np.hstack([rgb[vga & 15], pic, diff])).save('%s/cmp%d.png' % (OUT, n))
     return int(bad.sum())
 
 

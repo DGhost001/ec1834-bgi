@@ -77,10 +77,10 @@ $piesl		dw	EMULATE	; (ax,bx)= start ang, end ang
 				; center is a cp. (with outline)
 $fellipse	dw	EMULATE	; (ab,bx) = x radius, yradius
 				; (no outline)
-$palette	dw	NONE	; load a palette entry
+    	dw	palette	; load a palette entry
 				; (ax)=entry # (bx)=value
 				; if (ax)=-1 set background
-$allpalette	dw	NONE	; load the full palette
+    	dw	allpalette	; load the full palette
 				; es:[bx] --> palette array
     		dw	color	; set active draw color & pattern fill color
 				; (al)= draw (trace) color (ah)=fill color
@@ -92,15 +92,15 @@ $allpalette	dw	NONE	; load the full palette
 		    dw	lstyle	; (al)=0(solid) 1(dotted) 2(centerline) 3(dash)
 				; 4(use pattern) (bx)=bit pattern
 				; (cx)=line width (normally one)
-$tstyle		dw	NONE	; (al)=font (ah)=style
+    		dw	NONE	; (al)=font (ah)=style
 				; (bx)=x charsize (cx)=y charsize
 				; if (al)=ff es:<bx>--> font definition table
 				; changes all params to those available.
-$text		dw	NONE	; draw text. es:<bx> --> <string>, (0)
-$textsize	dw	NONE	; text length.
+    		dw	NONE	; draw text. es:<bx> --> <string>, (0)
+    	dw	NONE	; text length.
 $textinfo	dw	NONE	; extended text settings.
-$flood		dw	NONE	; floodfill (ax,bx) = x,y seed coordinate.
-$getpix		dw	NONE	; read pixel @(ax,bx) to (dl)
+    		dw	NONE	; floodfill (ax,bx) = x,y seed coordinate.
+    		dw	NONE	; read pixel @(ax,bx) to (dl)
     		dw	putpix	; put (dl) to pixel @(ax,bx)
 	        dw	bitmaputil	; returns (es:[bx]) = bitmap utilities.
 				;	dw gotographic
@@ -109,14 +109,14 @@ $getpix		dw	NONE	; read pixel @(ax,bx) to (dl)
 				;	dw getpix
 				;	dw pixelsperbyte
 				;	dw setwritemode
-$savebitmap	dw	NONE	; es:[bx]--> buffer to save bitmap to.
+    	dw	NONE	; es:[bx]--> buffer to save bitmap to.
 				; contain bitmap size (pixels) in 1st 2 words
 				; cx = start x	dx = start line # y
-$restorebitmap	dw	NONE	; es:[bx]--> bitmap buffer to restore.
+    	dw	NONE	; es:[bx]--> bitmap buffer to restore.
 				; contains bitmap size (pixels) in 1st 2 words
 				; cx=start x dx= start y to put
 				; (al) = bitblt op (copy, xor, comp, etc.)
-$setclip	dw	NONE	; extended function to set clip window
+    	dw	NONE	; extended function to set clip window
 				; (ax,bx)-(cx,dx) = clip rectangle
 	        dw	query_color	; extended function for color information
 $escape		dw	NONE	; escape function for direct i/o
@@ -156,6 +156,7 @@ detected  db 0              ; 1 = the BIOS has mode 8
 %include "line.asm"
 %include "rectangle.asm"
 %include "setVideoPage.asm"
+%include "palette.asm"
 
 
 default_line_styles:
@@ -166,6 +167,7 @@ default_line_styles:
 
 default_color_table:
   db 16
+default_colors:
   db 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x14, 0x07, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F
 
 USER_FILL equ 12
