@@ -1,55 +1,91 @@
+; The video modes. Each one starts from mode 8 of VE89.SYS, 640x480 with 16
+; colours, and changes the timing where it has fewer lines.
+
 mode0InitSequence:
     dw CMD_END
 
-mode1InitSequence:
-    dw SET_SYNC_SETTINGS ; 640x350 @ 70Hz - VGA Standard Timing
-        db 0x02, ; Graphics, no DRAM refresh
-        db 0x26, ; Active Horz Words - 640 Pixel
-        db 0x45, ; HS-1 = 5; VS = 2
-        db 0x04, ; HFP-1 = 1
-        db 0x01, ; HBP-1 = 1
-        db 0x25, ; VFP = 37
-        db 0x5e, ; AL = 350
-        db 0x79  ; VBP = 60
-    dw SET_PITCH_SETTINGS,0x50
+; Graphics, drawing only in the blanking (no snow), DRAM refresh, as mode 8
+SYNC_MODE equ 0x16
+
+mode1InitSequence:           ; 640x350, 69 Hz, the VGA timing
+    dw CMD_FENCE
+    dw SET_MODE_REG | VIDEO_OFF
+    dw SET_SYNC_SETTINGS
+        db SYNC_MODE
+        db 0x26             ; 40 display words a line - 2
+        db 0x45             ; HS = 6 words, VS = 2 lines
+        db 0x04             ; HFP = 2 words
+        db 0x01             ; HBP = 2 words
+        db 0x25             ; VFP = 37 lines
+        db 0x5e, 0xf1       ; 350 lines, VBP = 60 lines
+    dw SET_PITCH_SETTINGS, 80   ; SYNC sets it to 40
+    dw CMD_FENCE
+    dw SET_MODE_REG | VIDEO_ON
     dw CMD_END
 
-Mode0PageTable:
-    times 16 dd 0x0
+mode2InitSequence:           ; 640x400, 62 Hz, the timing of the text modes
+    dw CMD_FENCE
+    dw SET_MODE_REG | VIDEO_OFF
+    dw SET_SYNC_SETTINGS
+        db SYNC_MODE
+        db 0x26             ; 40 display words a line - 2
+        db 0x82             ; HS = 3 words, VS = 4 lines
+        db 0x0c             ; HFP = 4 words
+        db 0x04             ; HBP = 5 words
+        db 0x19             ; VFP = 25 lines
+        db 0x90, 0xb5       ; 400 lines, VBP = 45 lines
+    dw SET_PITCH_SETTINGS, 80
+    dw CMD_FENCE
+    dw SET_MODE_REG | VIDEO_ON
+    dw CMD_END
 
-Mode1PageTable:
-    times 4  dd 0x0, 0x50*350
-
-; For each mode: init sequence, page table, largest x and y, aspect ratio.
-; The aspect ratios are those of Borland's VGA driver.
+; For each mode: init sequence, pages, largest x and y, aspect ratio, name.
+; The video RAM has 65536 words. The aspect ratios of 640x480 and 640x350 are
+; those of Borland's VGA driver, 640x400 is for a 4:3 picture.
 ModeTable:
-    dw mode0InitSequence, Mode0PageTable, 640-1, 480-1, 10000
-    dw mode1InitSequence, Mode1PageTable, 640-1, 350-1, 7750
-MODE_ENTRY equ 10
+    dw mode0InitSequence, 1, 640-1, 480-1, 10000, MODE0
+    dw mode1InitSequence, 2, 640-1, 350-1, 7750, MODE1
+    dw mode2InitSequence, 2, 640-1, 400-1, 8333, MODE2
+MODE_ENTRY equ 12
+NumberOfSupportedModes equ ($ - ModeTable) / MODE_ENTRY
 
-; Entry of the current mode in BX. Changes AX.
+; The names start with their length
+MODE0:  db 24, '640 x 480 16 Colors Mode', 0
+MODE1:  db 24, '640 x 350 16 Colors Mode', 0
+MODE2:  db 24, '640 x 400 16 Colors Mode', 0
+
+; Entry of the mode AL in BX. Changes AX.
 getModeEntry:
-    mov al, MODE_ENTRY
-    mul BYTE [modeToUse]
+    mov ah, MODE_ENTRY
+    mul ah
     add ax, ModeTable
     mov bx, ax
     ret
 
-; Offset of the page AX in the current mode, returned in DX:AX. Changes BX.
+; Offset of the page AL in AX. Carry set if the mode does not have this page.
+; Changes BX, DX.
 getPageOffset:
     push ax
+    mov al, [modeToUse]
     call getModeEntry
     pop ax
-    mov bx, [bx + 2]
-    times 2 shl ax, 1
-    add bx, ax
-    mov ax, [bx]
-    mov dx, [bx + 2]
+    xor ah, ah
+    cmp ax, [bx + 2]
+    jae getPageOffset_none
+    mov dx, 80
+    mul dx
+    mov dx, [bx + 6]
+    inc dx
+    mul dx                  ; below 65536, so the carry is clear
+    ret
+getPageOffset_none:
+    stc
     ret
 
 ; Describe the current mode in the status table. The kernel copies the table
 ; at install, before init. Changes AX, BX.
 setModeStatus:
+    mov al, [modeToUse]
     call getModeEntry
     mov ax, [bx + 4]
     mov [$xres], ax
@@ -61,16 +97,45 @@ setModeStatus:
     mov [$aspec], ax
     ret
 
-init:
-    mov BYTE [$stat], grOk
-    mov ax, 0x0008          ; 640x480 with 16 colours, needs VE89.SYS
+BIOS_MODE equ 8             ; 640x480 with 16 colours, needs VE89.SYS
+
+; Zero flag set if the BIOS has mode 8. Without VE89.SYS it sets mode 0
+; instead. This is tried only once. The mode is set back, as the kernel
+; asks for the mode to return to after the install. Changes AX, BX.
+detect:
+    cmp BYTE [detected], 1
+    je detect_end
+    mov ah, 0x0f
     int 0x10
+    push ax
+    mov ax, BIOS_MODE
+    int 0x10
+    mov ah, 0x0f
+    int 0x10
+    cmp al, BIOS_MODE
+    pop ax
+    pushf
+    xor ah, ah
+    int 0x10
+    popf
+    jne detect_end
+    mov BYTE [detected], 1
+    cmp al, al
+detect_end:
+    ret
+
+init:
+    cmp BYTE [detected], 1  ; the kernel calls this even if install failed
+    jne init_end
+    mov BYTE [$stat], grOk
+    mov ax, BIOS_MODE
+    int 0x10
+    mov al, [modeToUse]
     call getModeEntry
     mov si, [bx]
     call nec_cmd_exec
-    xor ax, ax
-    mov [pageOffset], ax
-    mov [pageOffset + 2], ax
+    mov WORD [pageOffset], 0
+init_end:
     ret
 
 post:
@@ -103,8 +168,6 @@ clear:
     mov [curY], ax
     mov ax, [pageOffset]
     mov [clear_cursor + 2], ax
-    mov ax, [pageOffset + 2]
-    mov [clear_cursor + 4], ax
     mov si, clear_sequence
     call nec_cmd_exec
     mov ax, [$yres]

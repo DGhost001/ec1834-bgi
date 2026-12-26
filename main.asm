@@ -145,7 +145,8 @@ curFillStyle db 1
 curX      dw 0
 curY      dw 0
 lineStyle dw 0xffff
-pageOffset dd 0             ; active page, in words of the video RAM
+pageOffset dw 0             ; active page, in words of the video RAM
+detected  db 0              ; 1 = the BIOS has mode 8
 
 %include "install.asm"
 %include "sendCommands.asm"

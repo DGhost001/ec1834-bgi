@@ -46,11 +46,15 @@ planes of one group that get the same bit need one pass, not two:
 - [x] Lines take the same pixels as Borland's when they run between two pixels
 
 ## 4 Modes
-- [ ] Error `grNotDetected` if mode 8 is missing (VE89.SYS not loaded)
-- [ ] 640x400, 16 colours, 2 pages (32000 of 65536 words a page). The aspect
-      ratio makes `Circle` look round, so it asks for an ellipse and is slow there
-- [ ] 640x350: check drawing in the visible picture (snow) and the refresh bit;
-      SYNC has both different from mode 8
+- [x] Error `grNotDetected` if mode 8 is missing (VE89.SYS not loaded): the
+      BIOS then sets mode 0 instead. `InitGraph` returns 254, as Turbo Pascal's
+      kernel does not extend the sign of the driver's -2.
+- [x] 640x400, 16 colours, 2 pages (mode 2). The aspect ratio 8333 makes `Circle`
+      round on a 4:3 picture, so it asks for an ellipse and is slow there
+- [x] 640x350: drawing only in the blanking and refresh on, as in mode 8. The
+      vertical back porch was 30 lines, not 60 as meant (73 Hz, now 69 Hz)
+- [x] Pages that the mode does not have are ignored (the page table had 8
+      entries, but 16 pages were allowed)
 
 ## 5 Missing functions
 - [ ] Text with the default font: `tstyle`, `text`, `textsize`
@@ -89,4 +93,6 @@ planes of one group that get the same bit need one pass, not two:
 ## 7 Real EC 1834
 - [ ] Fill patterns: the GDC runs back and forth and turns the pattern itself.
       Checked in 86Box only, also for widths that 8 does not divide.
+- [ ] 640x350 (changed timing) and 640x400: does the monitor show them, and is
+      a circle round?
 - [ ] Pictures, both planes of a group in one pass, snow, times

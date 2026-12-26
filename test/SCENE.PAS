@@ -36,6 +36,12 @@ begin
   Ticks := MemL[$40:$6C];
 end;
 
+procedure Finished;
+begin
+  Mem[$40:FlagOfs] := n + 128;
+  repeat until Mem[$40:FlagOfs] = 0;
+end;
+
 procedure Init;
 var gd, gm: Integer;
 begin
@@ -44,20 +50,25 @@ begin
     gd := VGA;
     gm := VGAHi;
     if n = 12 then gm := VGAMed;
+    if n = 23 then gm := VGAMed;
   end
   else
   begin
     gd := InstallUserDriver('EC1834', nil);
     gm := Ord(n = 12);
+    if n = 22 then gm := 2;
   end;
   InitGraph(gd, gm, '');
   gd := GraphResult;
   if gd <> 0 then
   begin
-    Log('InitGraph ' + S(gd));
+    { an error of the driver; the text mode must still be there }
+    Log('InitGraph ' + S(gd) + ', BIOS mode ' + S(Mem[$40:$49]));
+    Finished;
     Halt(1);
   end;
   lines := GetMaxY + 1;
+  if n = 22 then lines := 400;
   Log('max ' + S(GetMaxX) + ',' + S(GetMaxY) + ',' + S(GetMaxColor));
 end;
 
@@ -218,6 +229,70 @@ begin
   SetFillStyle(SolidFill, 4);
   Bar(100, 100, 200, 200);
   SetVisualPage(1);
+end;
+
+procedure Mode400;
+{ 640x400 on both pages. VGA has no such mode: the same is drawn into the
+  upper part of 640x480, with the aspect ratio set. }
+
+  procedure Page(c: Word);
+  begin
+    SetColor(c);
+    Rectangle(0, 0, 639, 399);
+    Line(0, 0, 639, 399);
+    Circle(320, 200, 150);
+    SetFillStyle(HatchFill, c - 1);
+    Bar(20, 300, 200, 398);
+    SetFillStyle(SolidFill, c - 2);
+    Bar(500, 380, 638, 398);
+    PutPixel(2, 398, c);
+  end;
+
+begin
+  if isVga then
+  begin
+    SetAspectRatio(8333, 10000);
+    SetViewPort(0, 0, 639, 399, ClipOn);
+    Page(12);
+  end
+  else
+  begin
+    Page(15);
+    SetActivePage(1);
+    SetFillStyle(SolidFill, 7);
+    Bar(0, 0, 639, 399);
+    ClearDevice;
+    Page(12);
+    SetActivePage(0);
+    Line(0, 200, 639, 200);
+    SetActivePage(2);                   { no such page: nothing happens }
+    Line(0, 100, 639, 100);
+    SetVisualPage(1);
+    SetVisualPage(2);
+  end;
+end;
+
+procedure ModeChange;
+{ Through all modes; ends in 640x350 on page 1, which must be empty although
+  something was drawn there before. }
+var i, last: Integer;
+begin
+  if isVga then last := 0 else last := 2;
+  for i := 0 to last do
+  begin
+    if not isVga then SetGraphMode(i);
+    Log(GetModeName(GetGraphMode) + ' ' + S(GetMaxX) + ',' + S(GetMaxY));
+    SetFillStyle(SolidFill, 5);
+    SetActivePage(1);
+    Bar(0, 0, GetMaxX, GetMaxY);
+  end;
+  RestoreCrtMode;
+  if not isVga then Log('text mode ' + S(Mem[$40:$49]));
+  if isVga then SetGraphMode(VGAMed) else SetGraphMode(1);
+  SetActivePage(1);
+  SetVisualPage(1);
+  SetColor(14);
+  Circle(320, 175, 100);
 end;
 
 procedure Tiny;
@@ -397,12 +472,13 @@ begin
    19: Circles;
    20: RoundCircle;
    21: Timing;
+   22: Mode400;
+   23: ModeChange;
   end;
   if isVga then SaveRaw
   else
   begin
-    Mem[$40:FlagOfs] := n + 128;
-    repeat until Mem[$40:FlagOfs] = 0;
+    Finished;
   end;
   CloseGraph;
 end.

@@ -20,18 +20,14 @@ set_cursor:
     mov dx, 80
     mul dx
     add ax, bx
-    adc dx, 0
-    add ax, [pageOffset]
-    adc dx, [pageOffset + 2]
-    and dx, 3
+    add ax, [pageOffset]    ; below 65536 for every pixel of the screen
     mov [si + 2], ax
     and cx, 7               ; pixel in the word, bit 0 is the leftmost
     mov ax, 0x0101          ; both planes
     shl ax, cl
     mov [si + 8], ax
     times 4 shl cl, 1
-    or dl, cl
-    mov [si + 4], dx
+    mov [si + 4], cx
     ret
 
 move: ; set c.p. (ax,bx) = (x,y)

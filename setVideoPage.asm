@@ -1,66 +1,44 @@
-; This file implementes the switching of the video pages
-; Not all modes have sufficent Video RAM for pages. See also the VideoPageTable
+; Active and visible page. A page that the mode does not have is ignored.
 
-SwitchPageSequence:         dw CMD_FENCE
-SwitchPageSequence_page:    dw WRITE_NEC_PRAM_24bit, 0, 0
-                            dw CMD_END
+page_sequence:  dw CMD_FENCE
+page_start:     dw WRITE_NEC_PRAM_16bit, 0
+                dw CMD_END
 
-setActiveVideoPage:
+setActiveVideoPage: ; (al) = page
     push ax
     push bx
     push dx
     push ds
     push cs
     pop ds
-
-    cmp al, 16
-    jae setActiveVideoPage_End
-    xor ah,ah
     call getPageOffset
+    jc setActiveVideoPage_end
     mov [pageOffset], ax
-    mov [pageOffset + 2], dx
-setActiveVideoPage_End:
+setActiveVideoPage_end:
     pop ds
     pop dx
     pop bx
     pop ax
     retf
 
-setVisibleVideoPage:
-    ; Backup the registers
+setVisibleVideoPage: ; (al) = page
     push ax
     push bx
     push cx
     push dx
-    push es
     push si
     push ds
     push cs
-    pop  ds
-
-    ; Get es to point into ds
-    push ds
-    pop es
-
-    ; Get the offset for the page
+    pop ds
     call getPageOffset
-
-    ; Generate the page switch sequence
-    mov si, SwitchPageSequence_page
-    mov [si+2], ax
-    mov ax, [$yres]
-    inc ax
-    times 4 shl al, 1
-    add dl, al
-    mov [si+4], dl
-
-    ; Upload it to the GDC
-    mov si, SwitchPageSequence
+    jc setVisibleVideoPage_end
+    mov [page_start + 2], ax
+    mov si, page_sequence
+    cld
     call nec_cmd_exec
-
+setVisibleVideoPage_end:
     pop ds
     pop si
-    pop es
     pop dx
     pop cx
     pop bx

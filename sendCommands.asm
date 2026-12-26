@@ -41,9 +41,11 @@ CMD_NEC   equ 2 << 12
 CMD_FENCE equ 3 << 12
 
 GDC_CTRL_REG            equ 14
+SET_MODE_REG            equ CMD_REG | 8<<8
+VIDEO_ON                equ 0x89    ; the value of mode 8
+VIDEO_OFF               equ 0x81
 
 WRITE_NEC_PRAM_16bit    equ CMD_NEC | 2<<8 | PRAM
-WRITE_NEC_PRAM_24bit    equ CMD_NEC | 3<<8 | PRAM
 WRITE_NEC_PRAM_64bit    equ CMD_NEC | 8<<8 | PRAM
 SET_NEC_MASK_REGISTER   equ CMD_NEC | 2<<8 | MASK
 SET_NEC_CURSOR          equ CMD_NEC | 3<<8 | CURS

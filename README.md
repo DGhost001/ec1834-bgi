@@ -3,6 +3,14 @@
 16 colours, for Turbo Pascal and Turbo C. `VE89.SYS` must be loaded: the
 driver uses its video mode 8.
 
+| Mode | Resolution | Pages |
+|---|---|---|
+| 0 | 640x480 | 1 |
+| 1 | 640x350 | 2 |
+| 2 | 640x400 | 2 |
+
+Without VE89.SYS `InitGraph` fails; `GraphResult` is then 254 in Turbo Pascal.
+
     ./build.sh          # needs nasm and python3, writes build/EC1834.BGI
     ./test/run.py       # draws test scenes and compares them with VGA
     ./test/run.py 1 18  # only these scenes
