@@ -122,4 +122,7 @@ the driver returned, while the GDC was still drawing its last pass.
       a circle round?
 - [ ] Text: the GDC turns and enlarges the characters (GCHRD with ZOOM)
 - [ ] `PutImage`: picture in MASK, going down. `GetPixel`: number of words of RDAT
+- [ ] Circles: 8 arcs by the GDC without gaps or stray pixels at the joints, for all
+      radii
+- [ ] Solid bars: whole words written to all planes at once (`solid.asm`)
 - [ ] Pictures, both planes of a group in one pass, snow, times
