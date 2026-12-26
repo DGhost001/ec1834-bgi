@@ -153,48 +153,14 @@ post:
     int 0x10
     ret
 
-CLEAR_WORDS equ 16000       ; the GDC's counter has 14 bits
-
-clear_sequence:             ; whole words, so all planes can be written at once
-                    dw CMD_FENCE
-                    dw SET_GDC_COLOR_PLANE_ALL
-clear_cursor:       dw SET_NEC_CURSOR, 0, 0
-                    dw SET_NEC_MASK_REGISTER, 0xffff
-                    dw CMD_END
-
-clear_block:        dw CMD_NEC | 3<<8 | FIGS
-                    db 2                        ; along the line
-clear_count:        dw 0                        ; words - 1
-                    db 0                        ; fills up the last word
-                    dw CMD_NEC | 2<<8 | WDAT | MODE_CLEAR, 0xffff
-                    dw CMD_END
-
 clear:
     mov BYTE [$stat], grOk
     xor ax, ax
     mov [curX], ax
     mov [curY], ax
     mov ax, [pageOffset]
-    mov [clear_cursor + 2], ax
-    mov si, clear_sequence
-    call nec_cmd_exec
-    mov ax, [$yres]
-    inc ax
-    mov dx, 80
-    mul dx                  ; words of a page
-    clear_next:
-        mov cx, CLEAR_WORDS
-        cmp ax, cx
-        jae clear_send
-        mov cx, ax
-    clear_send:
-        sub ax, cx
-        push ax
-        dec cx
-        mov [clear_count], cx
-        mov si, clear_block
-        call nec_cmd_exec
-        pop ax
-        or ax, ax
-        jnz clear_next
-    ret
+    mov cx, ROW_WORDS
+    mov bx, [$yres]
+    inc bx
+    xor dl, dl
+    jmp solid_block

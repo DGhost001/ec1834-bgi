@@ -59,15 +59,12 @@ SET_SYNC_SETTINGS       equ CMD_NEC | 8<<8 | SYNC
 SET_PITCH_SETTINGS      equ CMD_NEC | 1<<8 | PITCH
 
 ; Planes in the Steuerregister. The GDC reads one group, and writes the planes
-; that are enabled. With PLANES_ALL it writes what it has read from planes 2
-; and 3 to planes 0 and 1 as well, so this is for whole words only.
+; that are enabled. solid.asm has more values, for whole words.
 PLANES_01   equ 0x20
 PLANES_23   equ 0x28
 PLANE_LOW   equ 1
 PLANE_HIGH  equ 2
 PLANES_BOTH equ PLANE_LOW | PLANE_HIGH
-PLANES_ALL  equ 0x2f
-SET_GDC_COLOR_PLANE_ALL equ CMD_REG | GDC_CTRL_REG<<8 | PLANES_ALL
 
 nec_cmd_jmp_table:
     dw cmd_end
@@ -97,27 +94,27 @@ cmd_fence:
     call gdc_fence
     jmp nec_cmd_exec
 
-cmd_nec:
+cmd_nec:                        ; at most 10 bytes: they fit into the empty FIFO
     mov cl, ah
     xor ch, ch
-    call gdc_command
-    mov dx, necFifoInPort
+    mov ah, al
+    mov dx, necStatusPort
+    cmd_nec_wait:
+        in al, dx
+        test al, STATUS_FIFO_EMPTY
+        jz cmd_nec_wait
+    mov dl, necCmdPort & 0xff
+    mov al, ah
+    out dx, al
     jcxz nec_cmd_exec
-    cmd_nec_low:
-        in al, dx
-        test al, STATUS_FIFO_FULL
-        jnz cmd_nec_low
-        lodsw
+    mov dl, necFifoInPort & 0xff
+    mov bx, cx
+    cmd_nec_param:
+        lodsb
         out dx, al
-        dec cx
-        jz nec_cmd_exec
-    cmd_nec_high:
-        in al, dx
-        test al, STATUS_FIFO_FULL
-        jnz cmd_nec_high
-        mov al, ah
-        out dx, al
-        loop cmd_nec_low
+        loop cmd_nec_param
+    and bx, 1                   ; filled up to a whole word
+    add si, bx
     jmp nec_cmd_exec
 
 ; Send the GDC command AL. Changes AX, DX.

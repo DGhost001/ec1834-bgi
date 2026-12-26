@@ -21,6 +21,18 @@ patbar_x_sorted:            ; ax = right, cx = left
     jle patbar_y_sorted
     xchg bx, dx
 patbar_y_sorted:            ; bx = top, dx = bottom
+    cmp BYTE [curFillStyle], SOLID_FILL
+    ja patbar_pattern
+    push ax
+    mov al, [curFillColor]
+    je patbar_solid
+    mov al, 0               ; EMPTY_FILL: the background
+patbar_solid:
+    mov [solid_colour], al
+    pop ax
+    jmp solid_bar
+
+patbar_pattern:
     neg cx
     add cx, ax
     inc cx
@@ -62,9 +74,5 @@ patbar_y_sorted:            ; bx = top, dx = bottom
     mov si, fill_sequence
     mov di, fill_style
     mov bx, solid_pattern   ; gaps get the colour 0
-    cmp BYTE [curFillStyle], SOLID_FILL
-    jne patbar_draw
-    mov di, bx
-patbar_draw:
     mov ax, MODE_REPLACE << 8 | GCHRD
     jmp draw_planes

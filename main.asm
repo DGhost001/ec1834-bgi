@@ -156,6 +156,7 @@ detected  db 0              ; 1 = the BIOS has mode 8
 %include "basicDrawing.asm"
 %include "readRow.asm"
 %include "line.asm"
+%include "solid.asm"
 %include "rectangle.asm"
 %include "setVideoPage.asm"
 %include "palette.asm"
