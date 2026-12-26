@@ -44,6 +44,7 @@ planes of one group that get the same bit need one pass, not two:
 - [x] Unsupported functions write a word to `$stat` and destroy the device type
 - [x] `bitmap_putpix` does not save SI, DI, ES
 - [x] Lines take the same pixels as Borland's when they run between two pixels
+- [x] Patterns of upward lines start at the upper end, as Borland's do
 
 ## 4 Modes
 - [x] Error `grNotDetected` if mode 8 is missing (VE89.SYS not loaded): the
@@ -58,9 +59,9 @@ planes of one group that get the same bit need one pass, not two:
 
 ## 5 Missing functions
 - [ ] Text with the default font: `tstyle`, `text`, `textsize`
-- [ ] `getpix`, needed by the flood fill
+- [x] `getpix`
 - [ ] Flood fill
-- [ ] XOR (`setwritemode`)
+- [x] XOR (`setwritemode`). It is for lines only, as in Borland's driver
 - [x] Palette: `palette`, `allpalette`. The 16 default colours are the BIOS's,
       others are computed from the EGA colour
 - [x] Background colour: `SetBkColor(c)` calls `palette` with AX = FFFFh, BX = c

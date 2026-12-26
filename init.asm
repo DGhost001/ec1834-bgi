@@ -135,6 +135,7 @@ init:
     mov si, [bx]
     call nec_cmd_exec
     mov WORD [pageOffset], 0
+    mov BYTE [writeMode], 0
 init_end:
     ret
 

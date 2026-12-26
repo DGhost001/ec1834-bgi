@@ -20,6 +20,7 @@ FIGS  equ 0x4c
 GCHRD equ 0x68
 FIGD  equ 0x6c
 PRAM  equ 0x70              ; + address
+RDAT  equ 0xa0              ; whole words
 CURD  equ 0xe0
 
 MODE_REPLACE equ 0

@@ -1,8 +1,7 @@
 ; Lines
 
-; GDC direction. Index: bit 0 = to the left, bit 1 = up, bit 2 = x is the
-; longer way
-line_dir_table: db 0,7,3,4,1,6,2,5
+; GDC direction. Index: bit 0 = to the left, bit 1 = x is the longer way
+line_dir_table: db 0,7,1,6
 
 line_style:         dw WRITE_NEC_PRAM_16bit | 8, 0
                     dw CMD_END
@@ -21,6 +20,11 @@ line: ; draw to (ax,bx) = (x,y) and move the c.p. there
 
 vect: ; (ax,bx,cx,dx) = x0,y0,x1,y1
     mov BYTE [$stat], grOk
+    cmp dx, bx              ; always downwards, as Borland does it. This
+    jge line_down           ; shows in patterns and where a line runs exactly
+    xchg ax, cx             ; between two pixels
+    xchg bx, dx
+line_down:
     push ax
     push bx
     sub cx, ax              ; cx = way in x, dx = way in y
@@ -29,16 +33,11 @@ vect: ; (ax,bx,cx,dx) = x0,y0,x1,y1
     or cx, cx
     jns line_right
     neg cx
-    or bl, 1
+    inc bx
 line_right:
-    or dx, dx
-    jns line_down
-    neg dx
-    or bl, 2
-line_down:
     cmp dx, cx
     jg line_steep
-    or bl, 4
+    or bl, 2
     xchg cx, dx
 line_steep:                 ; now dx is the longer way, cx the shorter
     mov al, [bx + line_dir_table]
@@ -49,11 +48,7 @@ line_steep:                 ; now dx is the longer way, cx the shorter
     shl cx, 1
     mov [si + 9], cx        ; D1 = 2 * short
     sub cx, dx
-    mov ax, cx              ; D  = 2 * short - long
-    shr bl, 1
-    shr bl, 1               ; carry: upwards
-    sbb ax, 0               ; exactly between two pixels, a line and the same
-    mov [si + 5], ax        ; line drawn backwards take the same one
+    mov [si + 5], cx        ; D  = 2 * short - long
     sub cx, dx
     mov [si + 7], cx        ; D2 = 2 * short - 2 * long
     pop bx
@@ -68,4 +63,9 @@ line_steep:                 ; now dx is the longer way, cx the shorter
     mov di, line_style
     mov bx, di
     mov ax, MODE_SET << 8 | FIGD
+    cmp BYTE [writeMode], 0
+    je vect_draw
+    xor bx, bx
+    mov ah, MODE_XOR
+vect_draw:
     jmp draw_planes

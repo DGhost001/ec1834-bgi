@@ -100,7 +100,7 @@ $fellipse	dw	EMULATE	; (ab,bx) = x radius, yradius
     	dw	NONE	; text length.
 $textinfo	dw	NONE	; extended text settings.
     		dw	NONE	; floodfill (ax,bx) = x,y seed coordinate.
-    		dw	NONE	; read pixel @(ax,bx) to (dl)
+    		dw	getpix	; read pixel @(ax,bx) to (dl)
     		dw	putpix	; put (dl) to pixel @(ax,bx)
 	        dw	bitmaputil	; returns (es:[bx]) = bitmap utilities.
 				;	dw gotographic
@@ -145,6 +145,7 @@ curFillStyle db 1
 curX      dw 0
 curY      dw 0
 lineStyle dw 0xffff
+writeMode db 0              ; 1 = lines are drawn by XOR
 pageOffset dw 0             ; active page, in words of the video RAM
 detected  db 0              ; 1 = the BIOS has mode 8
 
@@ -153,6 +154,7 @@ detected  db 0              ; 1 = the BIOS has mode 8
 %include "planes.asm"
 %include "init.asm"
 %include "basicDrawing.asm"
+%include "readRow.asm"
 %include "line.asm"
 %include "rectangle.asm"
 %include "setVideoPage.asm"
@@ -267,7 +269,9 @@ bitmap_gotographic:
 bitmap_exitgraphic:
     retf
 
-bitmap_putpix:
+; Call %1 for the kernel's ellipses. The registers are kept, DL is the result
+; with 2 parameters.
+%macro far_pixel 1-2
     push ax
     push bx
     push cx
@@ -276,26 +280,39 @@ bitmap_putpix:
     push di
     push bp
     push ds
+    push es
     push cs
     pop ds
-    call putpix
+    cld
+    call %1
+    pop es
     pop ds
     pop bp
     pop di
     pop si
+%if %0 = 2
+    pop ax
+    mov dh, ah
+%else
     pop dx
+%endif
     pop cx
     pop bx
     pop ax
     retf
+%endmacro
+
+bitmap_putpix:
+    far_pixel putpix
 
 bitmap_getpix:
-    mov dl,0
-    retf
+    far_pixel getpix, result
 
 bitmap_bits_per_pixel:
     mov ax,4
     retf
 
-bitmap_setwritemode:
+bitmap_setwritemode: ; (ax) = 1: lines are drawn by XOR
+    and al, 1
+    mov [cs:writeMode], al
     retf

@@ -23,10 +23,11 @@ pass_set_mode       db 0
 ;   SI  command sequence that sets up the figure. It is sent for each pass, as
 ;       FIGS, CURS and MASK are used up by drawing.
 ;   DI  command sequence with the pattern for the planes to set
-;   BX  the same for the planes to clear
+;   BX  the same for the planes to clear, 0 = leave them alone
 ;   AL  FIGD or GCHRD
 ;   AH  drawing mode for the planes to set: MODE_SET leaves the picture in the
-;       gaps of the pattern, MODE_REPLACE clears it there
+;       gaps of the pattern, MODE_REPLACE clears it there. MODE_XOR
+;       needs no pass for the planes to clear, so BX = 0
 ; Changes AX, BX, CX, DX, SI.
 draw_planes:
     mov [pass_figure], si
@@ -58,6 +59,8 @@ draw_group:
     mov al, bh              ; planes to clear
     mov cl, WDAT | MODE_CLEAR
     mov si, [pass_clear_pattern]
+    or si, si
+    jz draw_pass_none
 
 ; Planes in AL, group in AH, drawing mode in CL, pattern sequence SI.
 ; Keeps AH and BX.

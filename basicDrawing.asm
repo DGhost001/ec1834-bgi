@@ -11,16 +11,21 @@ pixel_cursor:       dw SET_NEC_CURSOR, 0, 0
                     dw SET_NEC_MASK_REGISTER, 0
                     dw CMD_END
 
-; Put the pixel (AX,BX) = (x,y) of the active page into the commands
-; SET_NEC_CURSOR and SET_NEC_MASK_REGISTER at SI. Changes AX, BX, CX, DX.
-set_cursor:
-    mov cx, ax
+; Address of the pixel (AX,BX) = (x,y) of the active page in AX. Changes BX, DX.
+word_address:
     times 3 shr ax, 1
     xchg ax, bx             ; bx = word in the line
     mov dx, 80
     mul dx
     add ax, bx
     add ax, [pageOffset]    ; below 65536 for every pixel of the screen
+    ret
+
+; Put the pixel (AX,BX) = (x,y) of the active page into the commands
+; SET_NEC_CURSOR and SET_NEC_MASK_REGISTER at SI. Changes AX, BX, CX, DX.
+set_cursor:
+    mov cx, ax
+    call word_address
     mov [si + 2], ax
     and cx, 7               ; pixel in the word, bit 0 is the leftmost
     mov ax, 0x0101          ; both planes

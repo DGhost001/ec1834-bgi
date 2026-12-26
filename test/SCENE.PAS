@@ -206,6 +206,10 @@ begin
   end;
   SetLineStyle(UserBitLn, $F0F1, NormWidth);
   Line(500, 10, 600, 400);
+  { all directions }
+  for i := 0 to 15 do
+    Line(220 + Round(30 * Cos(i * Pi / 8)), 380 + Round(30 * Sin(i * Pi / 8)),
+      220 + Round(90 * Cos(i * Pi / 8)), 380 + Round(90 * Sin(i * Pi / 8)));
 end;
 
 procedure Polygon;
@@ -341,6 +345,19 @@ begin
   SetColor(1);  Line(0, 50, 639, 50);
   { drawn twice: must vanish }
   SetColor(7);  Line(0, 30, 639, 60); Line(0, 30, 639, 60);
+  { which other functions use XOR? }
+  SetColor(14);
+  SetFillStyle(SolidFill, 6);
+  Rectangle(20, 20, 200, 180);
+  Bar(30, 60, 180, 170);
+  Rectangle(10, 70, 210, 130);
+  Circle(300, 100, 60);
+  PutPixel(90, 90, 5);
+  SetLineStyle(DashedLn, 0, ThickWidth);
+  Rectangle(400, 20, 500, 180);
+  FillEllipse(560, 100, 40, 40);
+  SetWriteMode(CopyPut);
+  Line(0, 0, 639, 190);
 end;
 
 procedure Palettes;
