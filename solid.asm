@@ -243,7 +243,8 @@ solid_edges:
     mov si, empty_sequence
     mov di, si
     mov bx, si
-    mov ax, MODE_SET << 8 | DRAW_EDGES
+    mov cx, draw_edges
+    mov ax, MODE_SET << 8 | DRAW_CALL
     jmp draw_planes
 solid_end:
     ret

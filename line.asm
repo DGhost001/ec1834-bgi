@@ -25,6 +25,8 @@ vect: ; (ax,bx,cx,dx) = x0,y0,x1,y1
     xchg ax, cx             ; between two pixels
     xchg bx, dx
 line_down:
+    je line_horizontal
+line_general:
     push ax
     push bx
     sub cx, ax              ; cx = way in x, dx = way in y
@@ -69,3 +71,24 @@ line_steep:                 ; now dx is the longer way, cx the shorter
     mov ah, MODE_XOR
 vect_draw:
     jmp draw_planes
+
+; Long horizontal lines are faster as a bar
+LONG_LINE equ 120
+line_horizontal:
+    cmp WORD [lineStyle], 0xffff
+    jne line_general
+    cmp BYTE [writeMode], 0
+    jne line_general
+    cmp ax, cx
+    jge line_sorted
+    xchg ax, cx                 ; AX = right, CX = left
+line_sorted:
+    mov si, ax
+    sub si, cx
+    cmp si, LONG_LINE
+    jl line_general
+    push ax
+    mov al, [curColor]
+    mov [solid_colour], al
+    pop ax
+    jmp solid_bar

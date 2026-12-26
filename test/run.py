@@ -40,6 +40,11 @@ FLOOD_MEM = 26
 # Scenes that are checked by their log. -2, grNotDetected, becomes 254 in Turbo
 # Pascal's kernel.
 LOGS = {NO_VE89: 'InitGraph 254, BIOS mode 3', FLOOD_MEM: 'flood 0:4 0:4 -7:0 4'}
+# Scenes with messages that have to be the same as with VGA
+SAME_LOG = (6, 9, 19, 25)
+# Circles by the GDC may be one pixel off: pixels count as wrong if there is none
+# of the same colour around it in the other picture.
+NEAR = (19, 20)
 NO_VGA = (TIMING, NO_VE89, FLOOD_MEM)
 # Colour numbers and the default colour they look like, 255 = another one
 PALETTES = {17: {1: 4, 2: 14}, 25: {0: 1, 1: 255, 3: 4, 8: 15, 9: 2, 10: 6}}
@@ -166,6 +171,21 @@ def indexes(n, palette):
     return pic, idx
 
 
+def far(a, b):
+    """The pixels of a that b has not, not even next to them."""
+    found = a == 0
+    edge = np.pad(b, 1)
+    for y in range(3):
+        for x in range(3):
+            found |= a == edge[y:y + a.shape[0], x:x + a.shape[1]]
+    return ~found
+
+
+def vga_log(n):
+    text = open(OUT + '/ref/SCENE.LOG', newline='').read()
+    return [l for l in text.split('\r\n') if l.startswith('%d ' % n)]
+
+
 def compare(n, palette):
     planes = np.unpackbits(np.fromfile('%s/ref/V%d.RAW' % (OUT, n), dtype=np.uint8)).reshape(-1, 4, 640)
     vga = planes[:, 0] * 8 + planes[:, 1] * 4 + planes[:, 2] * 2 + planes[:, 3]
@@ -179,6 +199,8 @@ def compare(n, palette):
     rgb = np.array([[c >> 16, c >> 8 & 255, c & 255] for c in VGA], np.uint8)
     diff = np.zeros(pic.shape, np.uint8)
     bad = ec != vga
+    if n in NEAR:
+        bad = far(ec, vga) | far(vga, ec)
     diff[bad] = (255, 255, 0)
     diff[bad & (ec == 0)] = (255, 0, 0)
     diff[bad & (vga == 0)] = (0, 255, 0)
@@ -218,6 +240,12 @@ def main():
     for n in sorted(want - set(NO_VGA)):
         got = compare(n, palette) if os.path.exists('%s/E%d.png' % (OUT, n)) else -2
         notes = [l.split(' ', 1)[1] for l in log if l.startswith('%d ' % n) and 'max 639,479,15' not in l]
+        if n in SAME_LOG:
+            if [l for l in log if l.startswith('%d ' % n)] != vga_log(n):
+                failed += 1
+                notes.append('MESSAGES differ from VGA')
+            elif n == 19:
+                notes = []      # too many
         old = expected.get(str(n))
         size = {-1: 'wrong size', -2: 'no picture'}.get(got, got)
         bad = old is not None and (got < 0 <= old or got > old >= 0)

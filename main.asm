@@ -71,7 +71,7 @@ $poly		dw	EMULATE	; draw polygon.
 $dbar		dw	EMULATE	; bar fill (cpx,cpy,ax,bx)=x0,y0,x1,y1
 				; (bx,cx)=dx,dy for 3d (with outline)
  		    dw	patbar	; pattern bar (no outline)
-$darc		dw	EMULATE	; draw arc
+		dw	arc	; draw arc
 $piesl		dw	EMULATE	; (ax,bx)= start ang, end ang
 				; (cx,dx)= x radius, y radius
 				; center is a cp. (with outline)
@@ -145,6 +145,7 @@ curFillStyle db 1
 curX      dw 0
 curY      dw 0
 lineStyle dw 0xffff
+lineWidth dw 1
 writeMode db 0              ; 1 = lines are drawn by XOR
 pageOffset dw 0             ; active page, in words of the video RAM
 detected  db 0              ; 1 = the BIOS has mode 8
@@ -157,6 +158,7 @@ detected  db 0              ; 1 = the BIOS has mode 8
 %include "readRow.asm"
 %include "line.asm"
 %include "solid.asm"
+%include "arc.asm"
 %include "rectangle.asm"
 %include "setVideoPage.asm"
 %include "palette.asm"
@@ -220,6 +222,7 @@ lstyle:
     mov bx,[bx]
     lstyle_customStyle:
     mov [lineStyle],bx
+    mov [lineWidth],cx
     mov BYTE [$stat], grOk
     ret
 

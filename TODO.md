@@ -74,32 +74,38 @@ planes of one group that get the same bit need one pass, not two:
       MASK, word by word downwards, as in the techDemo's TILES.PAS
 
 ## 6 Speed
-| | 2020 | Step 2 |
-|---|---|---|
-| full bar, white | more than 6.2 s | 4.1 s |
-| clear | more than 1.2 s | 0.25 s |
-| 64x64 bar, colour 15 / 5 | 107 / 107 ms | 53-64 / 109 ms |
-| circle, radius 100 | 1.2 s | 0.76 s |
-| 640 pixel line, colour 15 / 5 | 19 / 19 ms | 10 / 19-20 ms |
-| pixel, colour 15 | 1.7 ms | 1.2 ms |
+| | 2020 | Step 2 | Step 6 |
+|---|---|---|---|
+| full bar, white | more than 6.2 s | 4.1 s | 0.21 s |
+| clear | more than 1.2 s | 0.25 s | 0.25 s |
+| 64x64 bar, colour 15 / 5 | 107 / 107 ms | 53-64 / 109 ms | 5 / 13 ms |
+| circle, radius 100 | 1.2 s | 0.76 s | 16 ms |
+| 640 pixel line, colour 15 / 5 | 19 / 19 ms | 10 / 19-20 ms | 1.1 / 2.1 ms |
+| pixel, colour 15 | 1.7 ms | 1.2 ms | 1.2 ms |
 
 New in step 5: character 1.2 ms (white), 64x64 `GetImage` 128 ms, `PutImage`
-91-107 ms, flood fill of 100x100 pixels 0.7 s.
+91-107 ms, flood fill of 100x100 pixels 0.7 s (0.37 s with the faster bars).
 
 The times of 2020 and those first noted for step 2 (2.0 s, 0.16 s) ended when
 the driver returned, while the GDC was still drawing its last pass.
 
 - [x] Fewer plane passes, see above
-- [ ] Circles by the GDC, only when `arc` gets equal radii (FIGS with
-      DM and DC for the ends). Real ellipses go to EMULATE. The parameters were checked in
-      `gdc_arc_sim.py`. Pixels may differ from Borland's circle by one.
+- [x] Circles and arcs by the GDC (`arc.asm`), only when `arc` gets equal radii,
+      a line width of 1 and a circle that is all inside the viewport. All others
+      go to EMULATE. Pixels differ from Borland's circle by one at most; very
+      short arcs may be a pixel longer.
+      `GetArcCoords` is answered by the kernel from its own record. The driver
+      writes the ends into it and finds it by the code behind the call of `arc`.
+      That code is the same in TP 7, BP 7 and Turbo C (3). A kernel with other
+      code gets the slow circle.
 - [ ] Later perhaps: faster ellipses, for `Circle` at 640x400
-- [ ] The circle outline of pie slices and filled ellipses likewise, if the
-      kernel's emulation calls `arc`
-- [ ] Solid bars: WDAT for the whole words, masks for the edges
+- [ ] The outline of pie slices and filled circles stays slow: the kernel does
+      not call `arc` for it
+- [x] Solid bars and long horizontal lines: WDAT for the whole words, masks for
+      the edges
 - [x] `clear`: WDAT, all planes in one pass
 - [ ] Do not send again what the GDC still has (pattern, mask, mode)
-- [ ] FIFO: after "empty", send up to 16 bytes without asking after each
+- [x] FIFO: after "empty", send up to 16 bytes without asking after each
 - [ ] Bitmaps by DMA in the blanking; compare with the CPU path
 - [ ] Flood fill: most of the time goes into reading rows. Areas with many narrow
       parts read the same rows again for each part: 60 columns of 90 rows take

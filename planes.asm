@@ -5,7 +5,7 @@
 ; takes 2 to 4 passes. The groups need a pass each: the GDC does not read the
 ; other group and would damage its neighbour pixels.
 
-DRAW_EDGES equ 0
+DRAW_CALL equ 0
 
 ; For the two colour bits of a group: planes to set and planes to clear
 pass_table:
@@ -18,6 +18,7 @@ pass_figure         dw 0
 pass_set_pattern    dw 0
 pass_clear_pattern  dw 0
 pass_pattern        dw 0            ; the one the GDC has now
+pass_call           dw 0
 pass_start          db 0
 pass_set_mode       db 0
 
@@ -26,7 +27,8 @@ pass_set_mode       db 0
 ;       FIGS, CURS and MASK are used up by drawing.
 ;   DI  command sequence with the pattern for the planes to set
 ;   BX  the same for the planes to clear, 0 = leave them alone
-;   AL  FIGD, GCHRD, or DRAW_EDGES to call draw_edges for each pass
+;   AL  FIGD, GCHRD, or DRAW_CALL to call CX for each pass, with the
+;       planes selected and WDAT + drawing mode in CL
 ;   AH  drawing mode for the planes to set: MODE_SET leaves the picture in the
 ;       gaps of the pattern, MODE_REPLACE clears it there. MODE_XOR
 ;       needs no pass for the planes to clear, so BX = 0
@@ -38,6 +40,7 @@ draw_planes:
     mov WORD [pass_pattern], 0
     or ah, WDAT
     mov [pass_start], al
+    mov [pass_call], cx
     mov [pass_set_mode], ah
     push dx
     mov al, dl
@@ -86,9 +89,9 @@ draw_pass_figure:
     mov si, [pass_figure]
     call nec_cmd_exec
     pop cx
-    cmp BYTE [pass_start], DRAW_EDGES
+    cmp BYTE [pass_start], DRAW_CALL
     jne draw_pass_start
-    call draw_edges
+    call [pass_call]
     jmp draw_pass_end
 draw_pass_start:
     mov al, cl

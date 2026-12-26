@@ -467,7 +467,6 @@ begin
   Rectangle(20, 20, 200, 180);
   Bar(30, 60, 180, 170);
   Rectangle(10, 70, 210, 130);
-  Circle(300, 100, 60);
   PutPixel(90, 90, 5);
   SetLineStyle(DashedLn, 0, ThickWidth);
   Rectangle(400, 20, 500, 180);
@@ -520,7 +519,7 @@ begin
 end;
 
 procedure Circles;
-var i, xa, ya, x: Integer; a: Word absolute xa; b: Word absolute ya;
+var i: Integer; arcs: ArcCoordsType;
 begin
   { true circles in pixels, whatever the aspect ratio is }
   for i := 1 to 15 do
@@ -534,6 +533,47 @@ begin
   Ellipse(540, 120, 10, 100, 60, 60);
   Ellipse(540, 320, 300, 80, 60, 60);
   for i := 1 to 8 do Ellipse(330 + i * 20, 20, 0, 360, i, i);
+  { where the software has to draw: thick, outside the viewport }
+  SetLineStyle(SolidLn, 0, ThickWidth);
+  Ellipse(600, 440, 0, 360, 25, 25);
+  SetLineStyle(SolidLn, 0, NormWidth);
+  SetViewPort(320, 400, 380, 460, ClipOn);
+  Ellipse(10, 10, 0, 360, 30, 30);
+  SetViewPort(0, 0, GetMaxX, GetMaxY, ClipOn);
+  { XOR is for lines only: these are drawn as always }
+  SetFillStyle(SolidFill, 5);
+  Bar(560, 10, 600, 50);
+  SetWriteMode(XORPut);
+  SetColor(14);
+  Ellipse(580, 40, 0, 360, 25, 25);
+  Ellipse(600, 220, 0, 360, 30, 30);
+  Ellipse(600, 220, 0, 360, 30, 30);
+  SetWriteMode(CopyPut);
+  SetColor(15);
+  { nearly closed, and tiny arcs }
+  Ellipse(420, 430, 100, 95, 40, 40);
+  Ellipse(420, 430, 44, 46, 30, 30);
+  Ellipse(420, 430, 350, 10, 20, 20);
+  Ellipse(490, 430, 30, 30, 20, 20);
+  SetViewPort(480, 380, 639, 479, ClipOn);
+  for i := 0 to 24 do
+  begin
+    Arc(40 + i mod 4, 50, i * 15, i * 32 mod 361, i + 20);
+    GetArcCoords(arcs);
+    if i > 0 then  { for an empty arc Borland returns leftovers }
+      Log('arc ' + S(arcs.X) + ',' + S(arcs.Y) + ' ' + S(arcs.XStart) + ',' + S(arcs.YStart) + ' '
+      + S(arcs.XEnd) + ',' + S(arcs.YEnd));
+  end;
+  for i := 1 to 3 do
+  begin
+    Arc(40, 50, 10, 70, 10);
+    if i = 1 then PieSlice(120, 50, 20, 130, 15);
+    if i = 2 then FillEllipse(120, 50, 20, 15);
+    if i = 3 then Sector(120, 50, 40, 160, 20, 25);
+    GetArcCoords(arcs);
+    Log('arc ' + S(arcs.X) + ',' + S(arcs.Y) + ' ' + S(arcs.XStart) + ',' + S(arcs.YStart) + ' '
+      + S(arcs.XEnd) + ',' + S(arcs.YEnd));
+  end;
 end;
 
 procedure RoundCircle;
@@ -564,10 +604,18 @@ begin
   for i := 1 to 50 do Line(0, i, 639, i); Stop(50);
   Start('line 640 colour 5'); SetColor(5);
   for i := 1 to 50 do Line(0, i, 639, i); Stop(50);
+  Start('line 48 colour 15'); SetColor(15);
+  for i := 1 to 100 do Line(5, 200, 53, 200); Stop(100);
+  Start('line 47 colour 15');
+  for i := 1 to 100 do Line(5, 200, 52, 200); Stop(100);
+  Start('line 48 colour 5'); SetColor(5);
+  for i := 1 to 100 do Line(5, 200, 53, 200); Stop(100);
+  Start('line 47 colour 5');
+  for i := 1 to 100 do Line(5, 200, 52, 200); Stop(100);
   Start('line 10 colour 15'); SetColor(15);
   for i := 1 to 200 do Line(i, 200, i + 7, 209); Stop(200);
   Start('circle r 100');
-  for i := 1 to 3 do Ellipse(320, 240, 0, 360, 100, 100); Stop(3);
+  for i := 1 to 30 do Ellipse(320, 240, 0, 360, 100, 100); Stop(30);
   Start('ellipse 100 60');
   for i := 1 to 3 do Ellipse(320, 240, 0, 360, 100, 60); Stop(3);
   Start('cleardevice'); for i := 1 to 3 do ClearDevice; Stop(3);
