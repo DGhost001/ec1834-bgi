@@ -68,7 +68,9 @@ planes of one group that get the same bit need one pass, not two:
 - [x] Background colour: `SetBkColor(c)` calls `palette` with AX = FFFFh, BX = c
       and must change what colour 0 looks like. Pixels stay 0, also in the gaps
       of fill patterns (measured with Borland's VGA driver).
-- [ ] `savebitmap`, `restorebitmap`
+- [x] `savebitmap`, `restorebitmap`, in the format of Borland's VGA driver. WDAT
+      counts only bit 0 of its data in graphics mode, so the picture is sent as
+      MASK, word by word downwards, as in the techDemo's TILES.PAS
 
 ## 6 Speed
 | | 2020 | Step 2 |

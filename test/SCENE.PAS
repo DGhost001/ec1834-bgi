@@ -228,6 +228,20 @@ begin
     Bar(i * 120 - 20, 300, i * 120 + 50, 340);
     PutImage(i * 120, 310, p^, i);
   end;
+  { every operation, over all colours, with different positions and widths }
+  FreeMem(p, size);
+  ColorBars;
+  GetMem(p, ImageSize(0, 0, 160, 40));
+  for i := 0 to 15 do
+  begin
+    GetImage(200 + i, 90, 200 + i * 2 + i * i div 2, 110, p^);
+    PutImage(i * 38 + i mod 9, 130 + i, p^, i mod 5);
+    PutImage(i * 37 + i mod 8, 60 - i, p^, i mod 5);
+  end;
+  GetImage(0, 95, 160, 135, p^);
+  PutImage(479, 439, p^, CopyPut);
+  PutImage(0, 439, p^, NotPut);
+  FreeMem(p, ImageSize(0, 0, 160, 40));
 end;
 
 procedure Flood;
@@ -476,7 +490,7 @@ begin
 end;
 
 procedure Timing;
-var i: Integer; t: LongInt; what: String;
+var i, size: Integer; t: LongInt; what: String; p: Pointer;
   procedure Start(w: String);
   begin
     what := w;
@@ -517,6 +531,12 @@ begin
   Start('bar full screen'); Bar(0, 0, 639, 479); Stop(1);
   SetTextStyle(DefaultFont, HorizDir, 1);
   Start('text char colour 15'); OutTextXY(0, 0, 'The quick brown fox jumps over the lazy dog'); Stop(43);
+  size := ImageSize(0, 0, 63, 63);
+  GetMem(p, size);
+  Start('getimage 64x64'); for i := 1 to 10 do GetImage(100, 100, 163, 163, p^); Stop(10);
+  Start('putimage 64x64 aligned'); for i := 1 to 10 do PutImage(200, 100, p^, CopyPut); Stop(10);
+  Start('putimage 64x64'); for i := 1 to 10 do PutImage(203, 200, p^, CopyPut); Stop(10);
+  Start('putimage 64x64 XOR'); for i := 1 to 10 do PutImage(203, 300, p^, XORPut); Stop(10);
   { characters above 127, to look at in E21.png }
   ClearDevice;
   SetTextStyle(DefaultFont, HorizDir, 3);

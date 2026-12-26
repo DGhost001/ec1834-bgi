@@ -9,6 +9,7 @@ colCtrlPort    equ 0x3de    ; Steuerregister: selects the planes
 
 STATUS_DATA_READY equ 0x01
 STATUS_FIFO_FULL  equ 0x02
+STATUS_FIFO_EMPTY equ 0x04
 
 ; GDC commands
 SYNC  equ 0x0f

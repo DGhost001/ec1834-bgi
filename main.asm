@@ -109,10 +109,10 @@ $textinfo	dw	NONE	; extended text settings.
 				;	dw getpix
 				;	dw pixelsperbyte
 				;	dw setwritemode
-    	dw	NONE	; es:[bx]--> buffer to save bitmap to.
+    	dw	savebitmap	; es:[bx]--> buffer to save bitmap to.
 				; contain bitmap size (pixels) in 1st 2 words
 				; cx = start x	dx = start line # y
-    	dw	NONE	; es:[bx]--> bitmap buffer to restore.
+    	dw	restorebitmap	; es:[bx]--> bitmap buffer to restore.
 				; contains bitmap size (pixels) in 1st 2 words
 				; cx=start x dx= start y to put
 				; (al) = bitblt op (copy, xor, comp, etc.)
@@ -160,6 +160,7 @@ detected  db 0              ; 1 = the BIOS has mode 8
 %include "setVideoPage.asm"
 %include "palette.asm"
 %include "text.asm"
+%include "bitmap.asm"
 
 
 default_line_styles:
