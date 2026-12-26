@@ -1,6 +1,6 @@
 ; This is the main Module for the BGI driver
 ; nasm main.asm -o ec1834.bin
-[map symbols ec1834.map]
+[map symbols build/ec1834.map]
 BITS 16
 CPU 8086
 grOk		       equ   0;	Normal Operation, No errors

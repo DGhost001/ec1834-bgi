@@ -95,7 +95,7 @@ var driverId, mode: integer;
     i:word;
 begin
      if gr = 0 then begin
-       driverId := installuserdriver('debug',NIL);
+       driverId := installuserdriver('EC1834',NIL);
 (*     driverId := CGA; *)
 
        if driverId = grError then begin
@@ -108,7 +108,7 @@ begin
          driverId := VGA;
          mode := 2;
      end;
-     initgraph(driverId,mode, 'd:\bgi\');
+     initgraph(driverId,mode, '');
 
      if graphResult <> grOk then begin
         writeln('Error during setup of the driver.');

@@ -1,0 +1,401 @@
+program Scene;
+{ SCENE E n: draws scene n with the EC1834 driver, then waits for the test.
+  SCENE V n: draws it with Borland's VGA driver and writes Vn.RAW, one byte
+  a pixel. Messages go to SCENE.LOG. See run.py for the list of scenes. }
+{$N-}
+uses Dos, Graph;
+
+const
+  { The BIOS keeps 40:F0 to 40:FF free for programs. The scene number + 128
+    appears here when the picture is finished; 0 lets the program go on. }
+  FlagOfs = $F0;
+
+var
+  isVga: Boolean;
+  n, lines: Integer;
+
+procedure Log(s: String);
+var f: Text;
+begin
+  Assign(f, 'SCENE.LOG');
+  {$I-} Append(f); {$I+}
+  if IOResult <> 0 then Rewrite(f);
+  WriteLn(f, n, ' ', s);
+  Close(f);
+end;
+
+function S(v: LongInt): String;
+var t: String;
+begin
+  Str(v, t);
+  S := t;
+end;
+
+function Ticks: LongInt;
+begin
+  Ticks := MemL[$40:$6C];
+end;
+
+procedure Init;
+var gd, gm: Integer;
+begin
+  if isVga then
+  begin
+    gd := VGA;
+    gm := VGAHi;
+    if n = 12 then gm := VGAMed;
+  end
+  else
+  begin
+    gd := InstallUserDriver('EC1834', nil);
+    gm := Ord(n = 12);
+  end;
+  InitGraph(gd, gm, '');
+  gd := GraphResult;
+  if gd <> 0 then
+  begin
+    Log('InitGraph ' + S(gd));
+    Halt(1);
+  end;
+  lines := GetMaxY + 1;
+  Log('max ' + S(GetMaxX) + ',' + S(GetMaxY) + ',' + S(GetMaxColor));
+end;
+
+procedure ColorBars;
+var i: Integer;
+begin
+  for i := 0 to 15 do
+  begin
+    SetFillStyle(SolidFill, i);
+    Bar(i * 40, 0, i * 40 + 39, 100);
+  end;
+end;
+
+procedure Lines1;
+var i, x, y: Integer;
+begin
+  for i := 0 to 31 do
+  begin
+    SetColor(i mod 15 + 1);
+    x := Round(200 * Cos(i * Pi / 16));
+    y := Round(200 * Sin(i * Pi / 16));
+    Line(320 + x div 8, 240 + y div 8, 320 + x, 240 + y);
+  end;
+end;
+
+procedure Bars;
+var i, j: Integer;
+begin
+  for i := 0 to 15 do
+    for j := 0 to 11 do
+    begin
+      SetFillStyle(j, i);
+      Bar(j * 50 + 3, i * 30, j * 50 + 48, i * 30 + 25);
+    end;
+end;
+
+procedure Boxes;
+var i: Integer;
+begin
+  for i := 1 to 15 do
+  begin
+    SetColor(i);
+    Rectangle(i * 10, i * 8, 639 - i * 10, 479 - i * 8);
+  end;
+  SetFillStyle(SolidFill, 4);
+  Bar3D(250, 200, 350, 300, 20, TopOn);
+end;
+
+procedure Curves;
+begin
+  SetColor(14);
+  Ellipse(300, 100, 0, 360, 100, 40);
+  Ellipse(500, 100, 30, 200, 70, 50);
+  SetFillStyle(XHatchFill, 3);
+  PieSlice(100, 320, 20, 300, 80);
+  FillEllipse(320, 320, 90, 50);
+  Sector(520, 320, 45, 270, 80, 60);
+end;
+
+procedure TextOut;
+begin
+  SetColor(15);
+  OutTextXY(10, 10, 'Hello EC1834 default font 0123');
+  SetTextStyle(DefaultFont, HorizDir, 3);
+  OutTextXY(10, 40, 'Size 3');
+  SetTextStyle(DefaultFont, VertDir, 2);
+  OutTextXY(500, 40, 'Vertical');
+  SetTextStyle(TriplexFont, HorizDir, 4);
+  OutTextXY(10, 120, 'Triplex');
+end;
+
+procedure Pixels;
+var i, bad: Integer;
+begin
+  bad := 0;
+  for i := 0 to 255 do PutPixel(100 + i, 100 + i mod 7, i mod 16);
+  for i := 0 to 255 do
+    if GetPixel(100 + i, 100 + i mod 7) <> i mod 16 then Inc(bad);
+  Log('getpixel wrong ' + S(bad));
+end;
+
+procedure ViewPorts;
+begin
+  SetColor(15);
+  SetViewPort(100, 100, 300, 300, ClipOn);
+  Line(-50, -50, 400, 300);
+  Circle(0, 0, 80);
+  SetFillStyle(SolidFill, 2);
+  Bar(150, 150, 400, 400);
+  PutPixel(-10, -10, 15);
+end;
+
+procedure Images;
+var p: Pointer; size: Word; i: Integer;
+begin
+  SetFillStyle(SolidFill, 2);  Bar(20, 20, 60, 60);
+  SetFillStyle(SolidFill, 12); Bar(40, 40, 90, 70);
+  size := ImageSize(20, 20, 99, 79);
+  GetMem(p, size);
+  FillChar(p^, size, 0);
+  GetImage(20, 20, 99, 79, p^);
+  PutImage(205, 103, p^, NormalPut);
+  PutImage(300, 200, p^, XORPut);
+  PutImage(310, 210, p^, XORPut);
+  for i := 1 to 4 do
+  begin
+    SetFillStyle(SolidFill, 5);
+    Bar(i * 120 - 20, 300, i * 120 + 50, 340);
+    PutImage(i * 120, 310, p^, i);
+  end;
+end;
+
+procedure Flood;
+begin
+  SetColor(15);
+  Rectangle(150, 150, 280, 250);
+  Line(150, 150, 280, 250);
+  SetFillStyle(SolidFill, 9);
+  FloodFill(160, 240, 15);
+  SetFillStyle(HatchFill, 10);
+  FloodFill(270, 160, 15);
+  Log('flood ' + S(GraphResult));
+end;
+
+procedure LineStyles;
+var i: Integer;
+begin
+  SetColor(15);
+  for i := 0 to 3 do
+  begin
+    SetLineStyle(i, 0, NormWidth);
+    Line(10, 20 + i * 20, 400, 27 + i * 20);
+    SetLineStyle(i, 0, ThickWidth);
+    Line(10, 220 + i * 20, 400, 227 + i * 20);
+  end;
+  SetLineStyle(UserBitLn, $F0F1, NormWidth);
+  Line(500, 10, 600, 400);
+end;
+
+procedure Polygon;
+var p: array[0..3] of PointType;
+begin
+  SetFillStyle(SolidFill, 12);
+  p[0].x := 100; p[0].y := 200;
+  p[1].x := 300; p[1].y := 220;
+  p[2].x := 150; p[2].y := 400;
+  p[3] := p[0];
+  FillPoly(4, p);
+end;
+
+procedure Paging;
+begin
+  SetColor(15);
+  Rectangle(0, 0, GetMaxX, GetMaxY);
+  SetActivePage(1);
+  SetColor(14);
+  Rectangle(0, 0, GetMaxX, GetMaxY);
+  SetFillStyle(SolidFill, 4);
+  Bar(100, 100, 200, 200);
+  SetVisualPage(1);
+end;
+
+procedure Tiny;
+begin
+  SetColor(15);
+  Rectangle(0, 0, 639, 479);
+  Rectangle(10, 10, 10, 100);
+  Rectangle(20, 10, 120, 10);
+  Rectangle(30, 20, 31, 21);
+  PutPixel(320, 240, 12);
+  Line(330, 240, 330, 240);
+  SetFillStyle(SolidFill, 15);
+  Bar(340, 240, 340, 240);
+  Bar(350, 240, 360, 240);
+  Bar(370, 240, 370, 250);
+end;
+
+procedure FullBar;
+begin
+  SetFillStyle(SolidFill, 5);
+  Bar(0, 0, 639, 479);
+end;
+
+procedure ClearScreen;
+begin
+  SetFillStyle(SolidFill, 15);
+  Bar(20, 20, 600, 60);
+  ClearDevice;
+  SetColor(3);
+  Line(0, 470, 639, 470);
+end;
+
+procedure XorLines;
+begin
+  ColorBars;
+  SetWriteMode(XORPut);
+  SetColor(12); Line(0, 10, 639, 90);
+  SetColor(15); Line(0, 90, 639, 10);
+  SetColor(1);  Line(0, 50, 639, 50);
+  { drawn twice: must vanish }
+  SetColor(7);  Line(0, 30, 639, 60); Line(0, 30, 639, 60);
+end;
+
+procedure Palettes;
+begin
+  ColorBars;
+  SetPalette(1, EGARed);
+  SetPalette(2, EGAYellow);
+end;
+
+procedure Overlap;
+{ Every colour drawn over every other one: shows planes that are not
+  written, or neighbour pixels that are damaged. }
+var i: Integer;
+begin
+  ColorBars;
+  for i := 0 to 15 do
+  begin
+    SetColor(i);
+    Line(0, i * 6, 639, i * 6 + 5);
+    Line(i * 40 + 3, 0, i * 40 + 3, 100);
+    PutPixel(i * 40 + 20, 98, 15 - i);
+  end;
+end;
+
+procedure Circles;
+var i, xa, ya, x: Integer; a: Word absolute xa; b: Word absolute ya;
+begin
+  { true circles in pixels, whatever the aspect ratio is }
+  for i := 1 to 15 do
+  begin
+    SetColor(i);
+    Ellipse(160, 240, 0, 360, i * 10, i * 10);
+  end;
+  SetColor(15);
+  for i := 0 to 7 do
+    Ellipse(400, 240, i * 45 + 5, i * 45 + 35, 80, 80);
+  Ellipse(540, 120, 10, 100, 60, 60);
+  Ellipse(540, 320, 300, 80, 60, 60);
+  for i := 1 to 8 do Ellipse(330 + i * 20, 20, 0, 360, i, i);
+end;
+
+procedure RoundCircle;
+begin
+  SetColor(15);
+  Circle(320, 240, 100);
+end;
+
+procedure Timing;
+var i: Integer; t: LongInt; what: String;
+  procedure Start(w: String);
+  begin
+    what := w;
+    t := Ticks;
+    while t = Ticks do ;
+    t := Ticks;
+  end;
+  procedure Stop(count: LongInt);
+  begin
+    { a tick of the EC 1834 is 53.33 ms }
+    Log('time ' + S((Ticks - t) * 53333 div count) + ' us ' + what);
+  end;
+begin
+  Start('putpixel'); for i := 1 to 500 do PutPixel(i, 5, 15); Stop(500);
+  Start('line 640 colour 15'); SetColor(15);
+  for i := 1 to 50 do Line(0, i, 639, i); Stop(50);
+  Start('line 640 colour 5'); SetColor(5);
+  for i := 1 to 50 do Line(0, i, 639, i); Stop(50);
+  Start('line 10 colour 15'); SetColor(15);
+  for i := 1 to 200 do Line(i, 200, i + 7, 209); Stop(200);
+  Start('circle r 100');
+  for i := 1 to 3 do Ellipse(320, 240, 0, 360, 100, 100); Stop(3);
+  Start('ellipse 100 60');
+  for i := 1 to 3 do Ellipse(320, 240, 0, 360, 100, 60); Stop(3);
+  Start('cleardevice'); for i := 1 to 3 do ClearDevice; Stop(3);
+  SetFillStyle(SolidFill, 15);
+  Start('bar 64x64 colour 15');
+  for i := 1 to 20 do Bar(100, 100, 163, 163); Stop(20);
+  SetFillStyle(SolidFill, 5);
+  Start('bar 64x64 colour 5');
+  for i := 1 to 20 do Bar(100, 100, 163, 163); Stop(20);
+  SetFillStyle(HatchFill, 15);
+  Start('bar 64x64 hatch');
+  for i := 1 to 20 do Bar(100, 100, 163, 163); Stop(20);
+  SetFillStyle(SolidFill, 15);
+  Start('bar full screen'); Bar(0, 0, 639, 479); Stop(1);
+  SetTextStyle(DefaultFont, HorizDir, 1);
+  Start('text char'); OutTextXY(0, 0, 'The quick brown fox jump'); Stop(24);
+end;
+
+procedure SaveRaw;
+var f: File; x, y: Integer; row: array[0..639] of Byte;
+begin
+  SetViewPort(0, 0, GetMaxX, GetMaxY, ClipOn);
+  Assign(f, 'V' + ParamStr(2) + '.RAW');
+  Rewrite(f, 640);
+  for y := 0 to lines - 1 do
+  begin
+    for x := 0 to 639 do row[x] := GetPixel(x, y);
+    BlockWrite(f, row, 1);
+  end;
+  Close(f);
+end;
+
+var code: Integer;
+begin
+  isVga := ParamStr(1) = 'V';
+  Val(ParamStr(2), n, code);
+  Init;
+  case n of
+    0: ColorBars;
+    1: Lines1;
+    2: Bars;
+    3: Boxes;
+    4: Curves;
+    5: TextOut;
+    6: Pixels;
+    7: ViewPorts;
+    8: Images;
+    9: Flood;
+   10: LineStyles;
+   11: Polygon;
+   12: Paging;
+   13: Tiny;
+   14: FullBar;
+   15: ClearScreen;
+   16: XorLines;
+   17: Palettes;
+   18: Overlap;
+   19: Circles;
+   20: RoundCircle;
+   21: Timing;
+  end;
+  if isVga then SaveRaw
+  else
+  begin
+    Mem[$40:FlagOfs] := n + 128;
+    repeat until Mem[$40:FlagOfs] = 0;
+  end;
+  CloseGraph;
+end.
