@@ -13,6 +13,7 @@ const
 var
   isVga: Boolean;
   n, lines: Integer;
+  font: array[0..1023] of Byte;
 
 procedure Log(s: String);
 var f: Text;
@@ -43,10 +44,17 @@ begin
 end;
 
 procedure Init;
-var gd, gm: Integer;
+var gd, gm: Integer; f: File;
 begin
   if isVga then
   begin
+    { the font of the EC 1834, see patch_font in run.py }
+    Assign(f, 'FONT.BIN');
+    Reset(f, 1024);
+    BlockRead(f, font, 1);
+    Close(f);
+    MemW[$40:FlagOfs] := Ofs(font);
+    MemW[$40:FlagOfs + 2] := Seg(font);
     gd := VGA;
     gm := VGAHi;
     if n = 12 then gm := VGAMed;
@@ -129,6 +137,7 @@ begin
 end;
 
 procedure TextOut;
+var i, j: Integer; t: String;
 begin
   SetColor(15);
   OutTextXY(10, 10, 'Hello EC1834 default font 0123');
@@ -138,6 +147,46 @@ begin
   OutTextXY(500, 40, 'Vertical');
   SetTextStyle(TriplexFont, HorizDir, 4);
   OutTextXY(10, 120, 'Triplex');
+  { all sizes, over a picture: the gaps keep it }
+  SetFillStyle(SlashFill, 9);
+  Bar(10, 180, 639, 340);
+  t := 'A';
+  j := 10;
+  for i := 1 to 10 do
+  begin
+    SetTextStyle(DefaultFont, HorizDir, i);
+    SetColor(i);
+    OutTextXY(j, 185, t);
+    SetTextStyle(DefaultFont, VertDir, i);
+    OutTextXY(j + i * 8, 260, 'g');
+    Inc(j, i * 9);
+  end;
+  SetColor(12);
+  for i := 0 to 2 do
+    for j := 0 to 2 do
+    begin
+      SetTextJustify(i, j);
+      SetTextStyle(DefaultFont, HorizDir, 1);
+      OutTextXY(100 + i * 150, 360 + j * 40, 'just');
+      SetTextStyle(DefaultFont, VertDir, 1);
+      OutTextXY(170 + i * 150, 360 + j * 40, 'just');
+    end;
+  SetTextJustify(LeftText, TopText);
+  SetTextStyle(DefaultFont, HorizDir, 1);
+  t := '';
+  for i := 32 to 126 do t := t + Chr(i);
+  OutTextXY(0, 465, Copy(t, 1, 80));
+  SetViewPort(550, 20, 620, 100, ClipOn);
+  OutTextXY(3, 3, 'clipped text');
+  OutTextXY(-3, 13, 'clipped text');
+  OutTextXY(3, 76, 'clipped');
+  MoveTo(3, 30);
+  OutText('ab');
+  OutText('cd');
+  Log('text ' + S(GetX) + ',' + S(GetY) + ' ' + S(TextWidth('Hello')) + ',' + S(TextHeight('Hello')));
+  if not isVga then Log('int 1F ' + S(MemW[0:$7E]) + ':' + S(MemW[0:$7C]));
+  SetViewPort(0, 0, 639, 479, ClipOff);
+  OutTextXY(0, 473, Copy(t, 81, 20));
 end;
 
 procedure Pixels;
@@ -437,6 +486,8 @@ var i: Integer; t: LongInt; what: String;
   end;
   procedure Stop(count: LongInt);
   begin
+    { reading a pixel waits until the GDC has drawn everything }
+    if GetPixel(0, 0) = 99 then Exit;
     { a tick of the EC 1834 is 53.33 ms }
     Log('time ' + S((Ticks - t) * 53333 div count) + ' us ' + what);
   end;
@@ -465,7 +516,11 @@ begin
   SetFillStyle(SolidFill, 15);
   Start('bar full screen'); Bar(0, 0, 639, 479); Stop(1);
   SetTextStyle(DefaultFont, HorizDir, 1);
-  Start('text char'); OutTextXY(0, 0, 'The quick brown fox jump'); Stop(24);
+  Start('text char colour 15'); OutTextXY(0, 0, 'The quick brown fox jumps over the lazy dog'); Stop(43);
+  { characters above 127, to look at in E21.png }
+  ClearDevice;
+  SetTextStyle(DefaultFont, HorizDir, 3);
+  OutTextXY(0, 0, #129#132#148#154#142#153#225#219#176#224);
 end;
 
 procedure SaveRaw;

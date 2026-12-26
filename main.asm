@@ -92,12 +92,12 @@ $fellipse	dw	EMULATE	; (ab,bx) = x radius, yradius
 		    dw	lstyle	; (al)=0(solid) 1(dotted) 2(centerline) 3(dash)
 				; 4(use pattern) (bx)=bit pattern
 				; (cx)=line width (normally one)
-    		dw	NONE	; (al)=font (ah)=style
+    		dw	tstyle	; (al)=font (ah)=style
 				; (bx)=x charsize (cx)=y charsize
 				; if (al)=ff es:<bx>--> font definition table
 				; changes all params to those available.
-    		dw	NONE	; draw text. es:<bx> --> <string>, (0)
-    	dw	NONE	; text length.
+    		dw	text	; draw text. es:<bx> --> <string>, (0)
+    	dw	textsize	; text length.
 $textinfo	dw	NONE	; extended text settings.
     		dw	NONE	; floodfill (ax,bx) = x,y seed coordinate.
     		dw	getpix	; read pixel @(ax,bx) to (dl)
@@ -116,7 +116,7 @@ $textinfo	dw	NONE	; extended text settings.
 				; contains bitmap size (pixels) in 1st 2 words
 				; cx=start x dx= start y to put
 				; (al) = bitblt op (copy, xor, comp, etc.)
-    	dw	NONE	; extended function to set clip window
+    	dw	setclip	; extended function to set clip window
 				; (ax,bx)-(cx,dx) = clip rectangle
 	        dw	query_color	; extended function for color information
 $escape		dw	NONE	; escape function for direct i/o
@@ -159,6 +159,7 @@ detected  db 0              ; 1 = the BIOS has mode 8
 %include "rectangle.asm"
 %include "setVideoPage.asm"
 %include "palette.asm"
+%include "text.asm"
 
 
 default_line_styles:

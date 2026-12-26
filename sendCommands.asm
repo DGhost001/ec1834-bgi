@@ -13,6 +13,7 @@ STATUS_FIFO_FULL  equ 0x02
 ; GDC commands
 SYNC  equ 0x0f
 WDAT  equ 0x20              ; + drawing mode
+ZOOM  equ 0x46              ; screen (bits 4-7), GCHRD (bits 0-3)
 PITCH equ 0x47
 CURS  equ 0x49
 MASK  equ 0x4a

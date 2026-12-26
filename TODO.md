@@ -58,7 +58,8 @@ planes of one group that get the same bit need one pass, not two:
       entries, but 16 pages were allowed)
 
 ## 5 Missing functions
-- [ ] Text with the default font: `tstyle`, `text`, `textsize`
+- [x] Text with the default font: `tstyle`, `text`, `textsize`, `setclip`. The font is
+      the BIOS's, characters above 127 come from interrupt vector 1Fh
 - [x] `getpix`
 - [ ] Flood fill
 - [x] XOR (`setwritemode`). It is for lines only, as in Borland's driver
@@ -72,12 +73,15 @@ planes of one group that get the same bit need one pass, not two:
 ## 6 Speed
 | | 2020 | Step 2 |
 |---|---|---|
-| full bar, white | 6.2 s | 2.0 s |
-| clear | 1.2 s | 0.16 s |
+| full bar, white | more than 6.2 s | 4.1 s |
+| clear | more than 1.2 s | 0.25 s |
 | 64x64 bar, colour 15 / 5 | 107 / 107 ms | 53-64 / 109 ms |
 | circle, radius 100 | 1.2 s | 0.76 s |
 | 640 pixel line, colour 15 / 5 | 19 / 19 ms | 10 / 19-20 ms |
 | pixel, colour 15 | 1.7 ms | 1.2 ms |
+
+The times of 2020 and those first noted for step 2 (2.0 s, 0.16 s) ended when
+the driver returned, while the GDC was still drawing its last pass.
 
 - [x] Fewer plane passes, see above
 - [ ] Circles by the GDC, only when `arc` gets equal radii (FIGS with

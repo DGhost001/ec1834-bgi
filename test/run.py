@@ -47,6 +47,22 @@ VGA = [0x000000, 0x0000aa, 0x00aa00, 0x00aaaa, 0xaa0000, 0xaa00aa, 0xaa5500, 0xa
        0x555555, 0x5555ff, 0x55ff55, 0x55ffff, 0xff5555, 0xff55ff, 0xffff55, 0xffffff]
 
 
+def patch_font(path):
+    """Let Borland's driver read the 8x8 font at the pointer at 40:F0, which
+    SCENE.PAS sets. It has letters of its own, and no driver of ours could be
+    compared with them."""
+    code = open(path, 'rb').read()
+    start = bytes.fromhex('3c30 7502 b04f 32e4 8bd8 d1e3 d1e3 d1e3')
+    end = bytes.fromhex('803e720200')
+    a = code.index(start)
+    b = code.index(end, a)
+    new = bytes.fromhex('32e4 8bd8 d1e3 d1e3 d1e3 33c0 8ec0 26031ef004 268e06f204')
+    new += bytes([0xeb, b - a - len(new) - 2])
+    open(path, 'wb').write(code[:a] + new + code[a + len(new):])
+    bios = open(X86BOX + '/roms/machines/ec1834/ec1834_bios_1988-12-09.bin', 'rb').read()
+    open(os.path.dirname(path) + '/FONT.BIN', 'wb').write(bios[0x3a6e:0x3a6e + 1024])
+
+
 def dosbox():
     """Compile SCENE.PAS and draw the VGA pictures, if anything changed."""
     ref = OUT + '/ref'
@@ -58,6 +74,7 @@ def dosbox():
     open(ref + '/SCENE.PAS', 'w', newline='').write(src.replace('\n', '\r\n'))
     for f in ('EGAVGA.BGI', 'TRIP.CHR'):
         shutil.copy(TP7 + '/BGI/' + f, ref)
+    patch_font(ref + '/EGAVGA.BGI')
     bat = ['D:\\BIN\\TPC /UD:\\UNITS SCENE.PAS > TPC.OUT']
     bat += ['SCENE V %d' % n for n in range(len(NAMES)) if n not in (TIMING, NO_VE89)]
     open(ref + '/T.BAT', 'w', newline='').write('\r\n'.join(bat) + '\r\n')
