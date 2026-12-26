@@ -58,6 +58,9 @@ planes of one group that get the same bit need one pass, not two:
 - [ ] Flood fill
 - [ ] XOR (`setwritemode`)
 - [ ] Palette: `palette`, `allpalette`
+- [ ] Background colour: `SetBkColor(c)` calls `palette` with AX = FFFFh, BX = c
+      and must change what colour 0 looks like. Pixels stay 0, also in the gaps
+      of fill patterns (measured with Borland's VGA driver). Add a test scene.
 - [ ] `savebitmap`, `restorebitmap`
 
 ## 6 Speed
