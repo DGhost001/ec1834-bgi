@@ -104,9 +104,13 @@ the driver returned, while the GDC was still drawing its last pass.
 - [x] Solid bars and long horizontal lines: WDAT for the whole words, masks for
       the edges
 - [x] `clear`: WDAT, all planes in one pass
-- [ ] Do not send again what the GDC still has (pattern, mask, mode)
+- [ ] Later perhaps: do not send again what the GDC still has (pattern, mask,
+      mode). Short lines and pixels would gain most
 - [x] FIFO: after "empty", send up to 16 bytes without asking after each
-- [ ] Bitmaps by DMA in the blanking; compare with the CPU path
+- [x] Bitmaps by DMA in the blanking: measured, not worth it. `PutImage` waits
+      for the GDC for about 35% of its time. Most of the rest is shifting and
+      mirroring the picture, which DMA needs as well, and the edges of the
+      picture need masks. It would save a third at best.
 - [x] Flood fill goes row by row, and a row that is needed in many places is read
       once: 60 columns of 90 rows take 7.7 s instead of about 40 s. A simple
       area is limited by reading, 3.7 ms per row.
