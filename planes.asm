@@ -5,28 +5,37 @@
 ; takes 2 to 4 passes. The groups need a pass each: the GDC does not read the
 ; other group and would damage its neighbour pixels.
 
-; For the two colour bits of a group: planes and drawing mode of two passes
+; For the two colour bits of a group: planes to set and planes to clear
 pass_table:
-    db PLANES_BOTH, WDAT | MODE_CLEAR,  0, 0                            ; 00
-    db PLANE_LOW,   WDAT | MODE_SET,    PLANE_HIGH, WDAT | MODE_CLEAR   ; 01
-    db PLANE_HIGH,  WDAT | MODE_SET,    PLANE_LOW,  WDAT | MODE_CLEAR   ; 10
-    db PLANES_BOTH, WDAT | MODE_SET,    0, 0                            ; 11
+    db 0,           PLANES_BOTH     ; 00
+    db PLANE_LOW,   PLANE_HIGH      ; 01
+    db PLANE_HIGH,  PLANE_LOW       ; 10
+    db PLANES_BOTH, 0               ; 11
 
-pass_sequence   dw 0
-pass_repeat     dw 0
-pass_start      db 0
+pass_figure         dw 0
+pass_set_pattern    dw 0
+pass_clear_pattern  dw 0
+pass_pattern        dw 0            ; the one the GDC has now
+pass_start          db 0
+pass_set_mode       db 0
 
 ; Draw a figure in the colour DL.
-;   SI  command sequence that sets up the figure
-;   DI  where the sequence begins in the second and later passes: the commands
-;       before it (the pattern) are sent once. FIGS, CURS and MASK are used up
-;       by drawing.
+;   SI  command sequence that sets up the figure. It is sent for each pass, as
+;       FIGS, CURS and MASK are used up by drawing.
+;   DI  command sequence with the pattern for the planes to set
+;   BX  the same for the planes to clear
 ;   AL  FIGD or GCHRD
+;   AH  drawing mode for the planes to set: MODE_SET leaves the picture in the
+;       gaps of the pattern, MODE_REPLACE clears it there
 ; Changes AX, BX, CX, DX, SI.
 draw_planes:
-    mov [pass_sequence], si
-    mov [pass_repeat], di
+    mov [pass_figure], si
+    mov [pass_set_pattern], di
+    mov [pass_clear_pattern], bx
+    mov WORD [pass_pattern], 0
+    or ah, WDAT
     mov [pass_start], al
+    mov [pass_set_mode], ah
     push dx
     mov al, dl
     mov ah, PLANES_01
@@ -41,34 +50,41 @@ draw_group:
     mov bx, 3
     and bl, al
     shl bl, 1
-    shl bl, 1
-    add bx, pass_table
+    mov bx, [bx + pass_table]
+    mov al, bl              ; planes to set
+    mov cl, [pass_set_mode]
+    mov si, [pass_set_pattern]
     call draw_pass
-    inc bx
-    inc bx
+    mov al, bh              ; planes to clear
+    mov cl, WDAT | MODE_CLEAR
+    mov si, [pass_clear_pattern]
 
-; [BX] planes and drawing mode, group in AH. Keeps AX and BX.
+; Planes in AL, group in AH, drawing mode in CL, pattern sequence SI.
+; Keeps AH and BX.
 draw_pass:
-    cmp BYTE [bx], 0
-    je draw_pass_none
+    or al, al
+    jz draw_pass_none
     push ax
     push bx
+    push cx
+    or al, ah
     push ax
     call gdc_fence          ; before the planes change
     pop ax
-    mov al, [bx]
-    or al, ah
     mov dx, colCtrlPort
     out dx, al
-    mov si, [pass_sequence]
+    cmp si, [pass_pattern]
+    je draw_pass_figure
+    mov [pass_pattern], si
     call nec_cmd_exec
-    mov ax, [pass_repeat]
-    mov [pass_sequence], ax
-    pop bx
-    mov al, [bx + 1]
+draw_pass_figure:
+    mov si, [pass_figure]
+    call nec_cmd_exec
+    pop ax
     call gdc_command
     mov al, [pass_start]
     call gdc_command
+    pop bx
     pop ax
 draw_pass_none:
     ret

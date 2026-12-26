@@ -20,61 +20,63 @@ Mode0PageTable:
 Mode1PageTable:
     times 4  dd 0x0, 0x50*350
 
+; For each mode: init sequence, page table, largest x and y, aspect ratio.
+; The aspect ratios are those of Borland's VGA driver.
 ModeTable:
-    dw mode0InitSequence, Mode0PageTable, 640-1, 480-1
-    dw mode1InitSequence, Mode1PageTable, 640-1, 350-1
+    dw mode0InitSequence, Mode0PageTable, 640-1, 480-1, 10000
+    dw mode1InitSequence, Mode1PageTable, 640-1, 350-1, 7750
+MODE_ENTRY equ 10
+
+; Entry of the current mode in BX. Changes AX.
+getModeEntry:
+    mov al, MODE_ENTRY
+    mul BYTE [modeToUse]
+    add ax, ModeTable
+    mov bx, ax
+    ret
 
 ; Offset of the page AX in the current mode, returned in DX:AX. Changes BX.
 getPageOffset:
-    mov bl, BYTE [modeToUse]
-    xor bh,bh
-    times 3 shl bx, 1
-    add bx, ModeTable
-    mov bx, [bx+2] ; Load the address of the PageTable for the current mode
+    push ax
+    call getModeEntry
+    pop ax
+    mov bx, [bx + 2]
     times 2 shl ax, 1
     add bx, ax
     mov ax, [bx]
-    mov dx, [bx+2]
-    and dx, 0x3
+    mov dx, [bx + 2]
+    ret
+
+; Describe the current mode in the status table. The kernel copies the table
+; at install, before init. Changes AX, BX.
+setModeStatus:
+    call getModeEntry
+    mov ax, [bx + 4]
+    mov [$xres], ax
+    mov [$xefres], ax
+    mov ax, [bx + 6]
+    mov [$yres], ax
+    mov [$yefres], ax
+    mov ax, [bx + 8]
+    mov [$aspec], ax
     ret
 
 init:
-    push ds
-    pop es
-
-    mov BYTE [$stat], grOk ;All ok for now
-    mov ah, 0
-    mov al, 8
+    mov BYTE [$stat], grOk
+    mov ax, 0x0008          ; 640x480 with 16 colours, needs VE89.SYS
     int 0x10
-
-    mov bl, [modeToUse]
-    xor bh,bh
-    times 3 shl bx,1
-    add bx, ModeTable
+    call getModeEntry
     mov si, [bx]
-
-
-    push bx
-    call  nec_cmd_exec
-    pop bx
-
-    mov ax, [bx + 4]
-    mov WORD [$xres], ax
-    mov WORD [$xefres], ax
-    mov ax, [bx + 6]
-    mov WORD [$yres], ax
-    mov WORD [$yefres],ax
-    xor ax,ax
+    call nec_cmd_exec
+    xor ax, ax
     mov [pageOffset], ax
     mov [pageOffset + 2], ax
-
     ret
 
 post:
+    mov BYTE [$stat], grOk
     call gdc_fence
-    mov BYTE [$stat], grOk ;All ok for now
-    xor ah,0
-    mov al,3
+    mov ax, 0x0003
     int 0x10
     ret
 

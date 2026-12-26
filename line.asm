@@ -4,9 +4,10 @@
 ; longer way
 line_dir_table: db 0,7,3,4,1,6,2,5
 
-line_sequence:
 line_style:         dw WRITE_NEC_PRAM_16bit | 8, 0
-line_repeat:
+                    dw CMD_END
+
+line_sequence:
 line_param:         dw SET_GDC_LINE_PARAM, 0, 0, 0, 0, 0
 line_cursor:        dw SET_NEC_CURSOR, 0, 0
                     dw SET_NEC_MASK_REGISTER, 0
@@ -48,7 +49,11 @@ line_steep:                 ; now dx is the longer way, cx the shorter
     shl cx, 1
     mov [si + 9], cx        ; D1 = 2 * short
     sub cx, dx
-    mov [si + 5], cx        ; D  = 2 * short - long
+    mov ax, cx              ; D  = 2 * short - long
+    shr bl, 1
+    shr bl, 1               ; carry: upwards
+    sbb ax, 0               ; exactly between two pixels, a line and the same
+    mov [si + 5], ax        ; line drawn backwards take the same one
     sub cx, dx
     mov [si + 7], cx        ; D2 = 2 * short - 2 * long
     pop bx
@@ -60,6 +65,7 @@ line_steep:                 ; now dx is the longer way, cx the shorter
 
     mov dl, [curColor]
     mov si, line_sequence
-    mov di, line_repeat
-    mov al, FIGD
+    mov di, line_style
+    mov bx, di
+    mov ax, MODE_SET << 8 | FIGD
     jmp draw_planes

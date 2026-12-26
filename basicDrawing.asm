@@ -1,7 +1,12 @@
 ; Current position and single pixels
 
-pixel_sequence:     dw WRITE_NEC_PRAM_16bit | 8, 0xffff
-pixel_repeat:       dw SET_GDC_DOT_PARAM
+solid_pattern:      dw WRITE_NEC_PRAM_64bit | 8, 0xffff, 0xffff, 0xffff, 0xffff
+                    dw CMD_END
+
+pixel_pattern:      dw WRITE_NEC_PRAM_16bit | 8, 0xffff
+                    dw CMD_END
+
+pixel_sequence:     dw SET_GDC_DOT_PARAM
 pixel_cursor:       dw SET_NEC_CURSOR, 0, 0
                     dw SET_NEC_MASK_REGISTER, 0
                     dw CMD_END
@@ -42,6 +47,7 @@ putpix: ; put (dl) to pixel @(ax,bx)
     call set_cursor
     pop dx
     mov si, pixel_sequence
-    mov di, pixel_repeat
-    mov al, FIGD
+    mov di, pixel_pattern
+    mov bx, di
+    mov ax, MODE_SET << 8 | FIGD
     jmp draw_planes

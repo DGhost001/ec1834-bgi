@@ -35,14 +35,15 @@ planes of one group that get the same bit need one pass, not two:
 ## 3 Defects
 - [x] `putpix` does not load the pattern RAM: nothing appears before the first line
 - [x] `clear` does not select the planes
-- [ ] Bars: left column and bottom row missing, narrow bars 8 pixels wide
-- [ ] Fill patterns mirrored (bit 0 is the leftmost pixel) and not aligned to the screen
-- [ ] Resolution of the mode must be in the status table at INSTALL, not at INIT
-- [ ] Aspect ratio 10000 for 640x480
-- [ ] `Bar3D`: stray line, cause unknown
-- [ ] `post`: `mov ah,0`, not `xor ah,0`
-- [ ] Unsupported functions write a word to `$stat` and destroy the device type
+- [x] Bars: left column and bottom row missing, narrow bars 8 pixels wide
+- [x] Fill patterns mirrored (bit 0 is the leftmost pixel) and not aligned to the screen
+- [x] Resolution of the mode must be in the status table at INSTALL, not at INIT
+- [x] Aspect ratio 10000 for 640x480, 7750 for 640x350
+- [x] `Bar3D`: stray line (it came from the wait)
+- [x] `post`: `mov ah,0`, not `xor ah,0`
+- [x] Unsupported functions write a word to `$stat` and destroy the device type
 - [x] `bitmap_putpix` does not save SI, DI, ES
+- [x] Lines take the same pixels as Borland's when they run between two pixels
 
 ## 4 Modes
 - [ ] Error `grNotDetected` if mode 8 is missing (VE89.SYS not loaded)
@@ -83,4 +84,6 @@ planes of one group that get the same bit need one pass, not two:
 - [ ] Bitmaps by DMA in the blanking; compare with the CPU path
 
 ## 7 Real EC 1834
+- [ ] Fill patterns: the GDC runs back and forth and turns the pattern itself.
+      Checked in 86Box only, also for widths that 8 does not divide.
 - [ ] Pictures, both planes of a group in one pass, snow, times

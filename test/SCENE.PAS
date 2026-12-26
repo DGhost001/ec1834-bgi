@@ -221,7 +221,14 @@ begin
 end;
 
 procedure Tiny;
+const pat: FillPatternType = ($01, $03, $07, $0F, $F0, $80, $00, $A7);
+var i: Integer;
 begin
+  for i := 0 to 8 do
+  begin
+    SetFillPattern(pat, i + 1);
+    Bar(100 + i * 41, 300 + i, 100 + i * 42 + i, 330);
+  end;
   SetColor(15);
   Rectangle(0, 0, 639, 479);
   Rectangle(10, 10, 10, 100);

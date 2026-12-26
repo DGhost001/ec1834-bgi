@@ -40,8 +40,7 @@ EMULATE:
 	dw	0,0				    ; patched by loader)
 	ret
 RESERVED:
-NONE:
-    mov     WORD [$stat], grError
+NONE:				    ; unused functions
     ret
 
 DDOVEC:
@@ -168,6 +167,8 @@ default_color_table:
   db 16
   db 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x14, 0x07, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F
 
+USER_FILL equ 12
+
 default_fill_styles:
                     db  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h ;0
                     db  0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh ;1
@@ -197,12 +198,12 @@ color:
     and ax, 0x0f0f
     mov [curColor], al
     mov [curFillColor], ah
-   	mov WORD [$stat], grOk ;All ok for now
+   	mov BYTE [$stat], grOk
     ret
 
 lstyle:
     cmp al,4
-    jge lstyle_customStyle
+    jae lstyle_customStyle
     xor bx,bx
     mov bl,al
     shl bl,1
@@ -210,38 +211,34 @@ lstyle:
     mov bx,[bx]
     lstyle_customStyle:
     mov [lineStyle],bx
-    mov WORD [$stat], grOk ;All ok for now
+    mov BYTE [$stat], grOk
     ret
 
 fstyle:
-    mov WORD [$stat], grOk ;All ok for now
-    cmp al,0xff
-    jne fstyle_predefined
-    mov si,bx
-    mov di,user_fill_style
-    mov BYTE [curFillStyle], 12
-    push ds
-    push es
-    pop ds
-    pop es
-    movsw
-    movsw
-    movsw
-    movsw
-    push ds
-    push es
-    pop ds
-    pop es
-    ret
-
-    fstyle_predefined:
-    cmp al, 11
-    jg NONE
+    mov BYTE [$stat], grOk
+    cmp al, 0xff
+    je fstyle_user
+    cmp al, USER_FILL
+    jae fstyle_error
     mov [curFillStyle], al
+    ret
+fstyle_error:
+    mov BYTE [$stat], grError
+    ret
+fstyle_user:
+    mov BYTE [curFillStyle], USER_FILL
+    mov di, user_fill_style
+    mov cx, 8
+    fstyle_copy:
+        mov al, [es:bx]
+        mov [di], al
+        inc bx
+        inc di
+        loop fstyle_copy
     ret
 
 query_color:
-    mov WORD [$stat], grOk ;All ok for now
+    mov BYTE [$stat], grOk
     or al,al
     jnz query_color_next
     mov bx,16

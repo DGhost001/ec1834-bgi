@@ -16,7 +16,7 @@ installFunctionTable:
 install:
     mov BYTE [$stat], grOk ;All ok for now
     cmp al, 3
-    jge install_error
+    jae install_error
     mov bx, installFunctionTable
     xor ah,ah
     shl al,1
@@ -25,23 +25,25 @@ install:
     push ax
     ret
 install_error:
-    mov BYTE [$stat], grError ;All ok for now
+    mov BYTE [$stat], grError
     ret
 
 install_device:
     mov BYTE [$stat], grOk ;All ok for now
     push ds
     pop es
-    mov bx,statusTable
     cmp cl, NumberOfSupportedModes
-    jge install_device_unsuported_mode
+    jae install_device_unsuported_mode
     mov [modeToUse], cl
     xor ax,ax
     mov [curX], ax
     mov [curY], ax
+    call setModeStatus
+    mov bx, statusTable
     ret
 
 install_device_unsuported_mode:
+    mov bx, statusTable
     mov BYTE [$stat], grInvalidMode
     ret
 
@@ -54,7 +56,7 @@ install_mode_name:
     mov BYTE [$stat], grOk ;All ok for now
     xor ch,ch
     cmp cl, NumberOfSupportedModes
-    jge install_device_unsuported_mode
+    jae install_device_unsuported_mode
     push ds
     pop es
     mov bx, ModeStringTable
