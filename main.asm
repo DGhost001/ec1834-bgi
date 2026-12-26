@@ -99,7 +99,7 @@ $fellipse	dw	EMULATE	; (ab,bx) = x radius, yradius
     		dw	text	; draw text. es:<bx> --> <string>, (0)
     	dw	textsize	; text length.
 $textinfo	dw	NONE	; extended text settings.
-    		dw	NONE	; floodfill (ax,bx) = x,y seed coordinate.
+    		dw	flood	; floodfill (ax,bx) = x,y seed coordinate.
     		dw	getpix	; read pixel @(ax,bx) to (dl)
     		dw	putpix	; put (dl) to pixel @(ax,bx)
 	        dw	bitmaputil	; returns (es:[bx]) = bitmap utilities.
@@ -161,6 +161,7 @@ detected  db 0              ; 1 = the BIOS has mode 8
 %include "palette.asm"
 %include "text.asm"
 %include "bitmap.asm"
+%include "flood.asm"
 
 
 default_line_styles:

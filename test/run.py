@@ -33,14 +33,19 @@ NAMES = ['colour bars', 'lines', 'bars', 'rectangles, 3D bar', 'ellipses, pies',
          'polygon', '640x350, page 1', 'tiny shapes', 'full bar', 'clear',
          'xor lines', 'palette', 'colour over colour', 'true circles',
          'aspect ratio', 'timing', '640x400, page 1', 'mode changes', 'without VE89.SYS',
-         'background, palette']
+         'background, palette', 'flood, no memory']
 TIMING = 21
 NO_VE89 = 24
+FLOOD_MEM = 26
+# Scenes that are checked by their log. -2, grNotDetected, becomes 254 in Turbo
+# Pascal's kernel.
+LOGS = {NO_VE89: 'InitGraph 254, BIOS mode 3', FLOOD_MEM: 'flood 0:4 0:4 -7:0 4'}
+NO_VGA = (TIMING, NO_VE89, FLOOD_MEM)
 # Colour numbers and the default colour they look like, 255 = another one
 PALETTES = {17: {1: 4, 2: 14}, 25: {0: 1, 1: 255, 3: 4, 8: 15, 9: 2, 10: 6}}
 # Scenes that share an emulator; the slow ones have fewer companions.
 GROUPS = [[0, 14], [1, 13, 15], [2, 6], [3, 8, 9], [4, 5], [7, 10, 11, 12],
-          [16, 17, 18, 25], [19, 20], [21], [22, 23], [NO_VE89]]
+          [16, 17, 18, 25], [19, 20], [21], [22, 23], [NO_VE89], [FLOOD_MEM]]
 FLAG = '0x4f0'
 PARTITION = '@@8704'
 VGA = [0x000000, 0x0000aa, 0x00aa00, 0x00aaaa, 0xaa0000, 0xaa00aa, 0xaa5500, 0xaaaaaa,
@@ -76,14 +81,14 @@ def dosbox():
         shutil.copy(TP7 + '/BGI/' + f, ref)
     patch_font(ref + '/EGAVGA.BGI')
     bat = ['D:\\BIN\\TPC /UD:\\UNITS SCENE.PAS > TPC.OUT']
-    bat += ['SCENE V %d' % n for n in range(len(NAMES)) if n not in (TIMING, NO_VE89)]
+    bat += ['SCENE V %d' % n for n in range(len(NAMES)) if n not in NO_VGA]
     open(ref + '/T.BAT', 'w', newline='').write('\r\n'.join(bat) + '\r\n')
     env = dict(os.environ, SDL_VIDEODRIVER='offscreen', SDL_AUDIODRIVER='dummy')
     subprocess.run(['dosbox', '--noprimaryconf', '--nolocalconf', '-set', 'sdl output=texture',
                     '-set', 'cpu cycles=max', '-c', 'mount c ' + ref, '-c', 'mount d ' + TP7,
                     '-c', 'c:', '-c', 'call T.BAT', '-c', 'exit'],
                    env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=100)
-    if not os.path.exists(ref + '/SCENE.EXE') or not os.path.exists(ref + '/V%d.RAW' % (len(NAMES) - 1)):
+    if not os.path.exists(ref + '/SCENE.EXE') or not os.path.exists(ref + '/V%d.RAW' % max(set(range(len(NAMES))) - set(NO_VGA))):
         sys.exit(open(ref + '/TPC.OUT').read().replace('\r', '\n')[-600:] or 'DOSBox failed')
     open(ref + '/done', 'w').write(src)
 
@@ -132,7 +137,12 @@ def emulate(job):
             ask('step 60')
             ask('screenshot %s/E%d.png' % (OUT, n))
             if not r.get('matched'):
-                return ['%d HANGS or fails to start' % n]
+                at = []
+                for _ in range(6):
+                    ask('step 7')
+                    at.append(ask('regs'))
+                open('%s/hang%d.json' % (OUT, n), 'w').write(json.dumps(at, indent=1))
+                return ['%d HANGS or fails to start, see hang%d.json' % (n, n)]
             ask('memw %s 00' % FLAG)
         ask('step 1000')
     finally:
@@ -200,13 +210,12 @@ def main():
     path = HERE + '/expected.json'
     expected = json.load(open(path)) if os.path.exists(path) else {}
     failed = 0
-    if NO_VE89 in want:
-        # -2, grNotDetected; Turbo Pascal's kernel makes 254 of it
-        got = [l for l in log if l.startswith('%d ' % NO_VE89)]
-        ok = got == ['%d InitGraph 254, BIOS mode 3' % NO_VE89]
+    for n in sorted(want & set(LOGS)):
+        got = [l.split(' ', 1)[1] for l in log if l.startswith('%d ' % n) and 'max 639,479,15' not in l]
+        ok = got == [LOGS[n]]
         failed += not ok
-        print('%2d %-20s %10s  %s' % (NO_VE89, NAMES[NO_VE89], 'ok' if ok else 'WRONG', '; '.join(got)))
-    for n in sorted(want - {TIMING, NO_VE89}):
+        print('%2d %-20s %10s  %s' % (n, NAMES[n], 'ok' if ok else 'WRONG', '; '.join(got)))
+    for n in sorted(want - set(NO_VGA)):
         got = compare(n, palette) if os.path.exists('%s/E%d.png' % (OUT, n)) else -2
         notes = [l.split(' ', 1)[1] for l in log if l.startswith('%d ' % n) and 'max 639,479,15' not in l]
         old = expected.get(str(n))

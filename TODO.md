@@ -61,7 +61,8 @@ planes of one group that get the same bit need one pass, not two:
 - [x] Text with the default font: `tstyle`, `text`, `textsize`, `setclip`. The font is
       the BIOS's, characters above 127 come from interrupt vector 1Fh
 - [x] `getpix`
-- [ ] Flood fill
+- [x] Flood fill. 13 pixels of scene 9 differ from VGA: Borland's driver leaves
+      out some spans of one pixel, ours fills them.
 - [x] XOR (`setwritemode`). It is for lines only, as in Borland's driver
 - [x] Palette: `palette`, `allpalette`. The 16 default colours are the BIOS's,
       others are computed from the EGA colour
@@ -82,6 +83,9 @@ planes of one group that get the same bit need one pass, not two:
 | 640 pixel line, colour 15 / 5 | 19 / 19 ms | 10 / 19-20 ms |
 | pixel, colour 15 | 1.7 ms | 1.2 ms |
 
+New in step 5: character 1.2 ms (white), 64x64 `GetImage` 128 ms, `PutImage`
+91-107 ms, flood fill of 100x100 pixels 0.7 s.
+
 The times of 2020 and those first noted for step 2 (2.0 s, 0.16 s) ended when
 the driver returned, while the GDC was still drawing its last pass.
 
@@ -97,10 +101,15 @@ the driver returned, while the GDC was still drawing its last pass.
 - [ ] Do not send again what the GDC still has (pattern, mask, mode)
 - [ ] FIFO: after "empty", send up to 16 bytes without asking after each
 - [ ] Bitmaps by DMA in the blanking; compare with the CPU path
+- [ ] Flood fill: most of the time goes into reading rows. Areas with many narrow
+      parts read the same rows again for each part: 60 columns of 90 rows take
+      about 40 s. Better go through the area row by row.
 
 ## 7 Real EC 1834
 - [ ] Fill patterns: the GDC runs back and forth and turns the pattern itself.
       Checked in 86Box only, also for widths that 8 does not divide.
 - [ ] 640x350 (changed timing) and 640x400: does the monitor show them, and is
       a circle round?
+- [ ] Text: the GDC turns and enlarges the characters (GCHRD with ZOOM)
+- [ ] `PutImage`: picture in MASK, going down. `GetPixel`: number of words of RDAT
 - [ ] Pictures, both planes of a group in one pass, snow, times

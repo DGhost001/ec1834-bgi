@@ -124,7 +124,14 @@ detect:
 detect_end:
     ret
 
-init:
+init: ; es:[bx] = table of the kernel. Not in Borland's manual: 12 bytes on it
+      ; has the pointer to the buffer for flood fills, and then its size
+    mov ax, [es:bx + 12]
+    mov [floodBuf], ax
+    mov ax, [es:bx + 14]
+    mov [floodBuf + 2], ax
+    mov ax, [es:bx + 16]
+    mov [floodSize], ax
     cmp BYTE [detected], 1  ; the kernel calls this even if install failed
     jne init_end
     mov BYTE [$stat], grOk

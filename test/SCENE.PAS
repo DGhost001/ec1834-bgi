@@ -245,7 +245,13 @@ begin
 end;
 
 procedure Flood;
+var i: Integer;
 begin
+  SetColor(14);
+  Rectangle(140, 140, 600, 300);
+  SetFillStyle(SlashFill, 3);
+  FloodFill(5, 5, 14);                  { up to the edge of the screen }
+  Log('flood ' + S(GraphResult));
   SetColor(15);
   Rectangle(150, 150, 280, 250);
   Line(150, 150, 280, 250);
@@ -254,6 +260,53 @@ begin
   SetFillStyle(HatchFill, 10);
   FloodFill(270, 160, 15);
   Log('flood ' + S(GraphResult));
+  { holes, narrow places, other colours in the area }
+  SetColor(12);
+  Ellipse(450, 200, 0, 360, 120, 90);
+  SetColor(14);
+  Ellipse(420, 180, 0, 360, 40, 30);
+  SetColor(12);
+  Ellipse(490, 220, 0, 360, 30, 50);
+  Line(380, 260, 520, 130);
+  Bar(430, 230, 440, 240);
+  SetFillStyle(XHatchFill, 12);         { in the colour of the border }
+  FloodFill(450, 280, 12);
+  SetFillStyle(SlashFill, 3);
+  FloodFill(400, 150, 12);
+  SetViewPort(20, 300, 137, 453, ClipOn);
+  SetColor(7);
+  for i := 0 to 12 do
+  begin
+    Line(i * 10, (i and 1) * 20, i * 10, 130 + (i and 1) * 20);
+    PutPixel(i * 10 + 5, 75, 7);
+  end;
+  SetFillStyle(WideDotFill, 6);
+  FloodFill(3, 3, 7);
+  FloodFill(200, 3, 7);
+  Log('flood ' + S(GraphResult));
+end;
+
+procedure FloodMemory;
+{ The third fill has too little memory: an error, but nothing else breaks. }
+const sizes: array[0..2] of Word = (4096, 2000, 600);
+var gd, gm, i, k: Integer; t: String;
+begin
+  t := 'flood';
+  for k := 0 to 2 do
+  begin
+    CloseGraph;
+    SetGraphBufSize(sizes[k]);
+    gd := InstallUserDriver('EC1834', nil);
+    gm := 0;
+    InitGraph(gd, gm, '');
+    SetColor(15);
+    for i := 0 to 60 do Line(i * 10, 80, i * 10, 100);
+    SetFillStyle(SolidFill, 4);
+    FloodFill(300, 200, 15);
+    t := t + ' ' + S(GraphResult) + ':' + S(GetPixel(35, 90));
+  end;
+  Bar(0, 0, 50, 50);
+  Log(t + ' ' + S(GetPixel(10, 10)));
 end;
 
 procedure LineStyles;
@@ -531,6 +584,8 @@ begin
   Start('bar full screen'); Bar(0, 0, 639, 479); Stop(1);
   SetTextStyle(DefaultFont, HorizDir, 1);
   Start('text char colour 15'); OutTextXY(0, 0, 'The quick brown fox jumps over the lazy dog'); Stop(43);
+  ClearDevice;
+  Start('flood fill 100x100'); SetColor(15); Rectangle(100, 100, 199, 199); FloodFill(150, 150, 15); Stop(1);
   size := ImageSize(0, 0, 63, 63);
   GetMem(p, size);
   Start('getimage 64x64'); for i := 1 to 10 do GetImage(100, 100, 163, 163, p^); Stop(10);
@@ -589,6 +644,7 @@ begin
    22: Mode400;
    23: ModeChange;
    25: Background;
+   26: FloodMemory;
   end;
   if isVga then SaveRaw
   else
