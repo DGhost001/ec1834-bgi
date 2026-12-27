@@ -99,12 +99,30 @@ setModeStatus:
 
 BIOS_MODE equ 8             ; 640x480 with 16 colours, needs VE89.SYS
 
-; Zero flag set if the BIOS has mode 8. Without VE89.SYS it sets mode 0
-; instead. This is tried only once. The mode is set back, as the kernel
-; asks for the mode to return to after the install. Changes AX, BX.
+; Zero flag set if VE89.SYS is there, which adds mode 8 to the BIOS. It points
+; interrupt 1Dh, the video parameters, to its table and has the name of its
+; author 12 bytes before that. The BIOS itself looks for this name. Interrupt 10h
+; goes to the same segment.
+; If this does not fit, mode 8 is tried, which makes the monitor go blank once
+; more: VE89.SYS may have been loaded with INT1D-, or another program may have
+; taken interrupt 10h. Without VE89.SYS the BIOS sets mode 0 instead. The mode is
+; set back, as the kernel asks for the mode to return to after the install.
+; Changes AX, BX, CX, ES.
 detect:
     cmp BYTE [detected], 1
     je detect_end
+    xor ax, ax
+    mov es, ax
+    mov ax, [es:0x10 * 4 + 2]
+    les bx, [es:0x1d * 4]
+    mov cx, es
+    cmp ax, cx
+    jne detect_try
+    cmp WORD [es:bx - 12], 'Eu'
+    jne detect_try
+    cmp WORD [es:bx - 10], 'be'
+    je detect_found
+detect_try:
     mov ah, 0x0f
     int 0x10
     push ax
@@ -119,6 +137,7 @@ detect:
     int 0x10
     popf
     jne detect_end
+detect_found:
     mov BYTE [detected], 1
     cmp al, al
 detect_end:

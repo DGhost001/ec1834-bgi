@@ -142,9 +142,12 @@ planes of a group in one pass, times. 640x350 and 640x400 appear on a flat
 screen, the circle is round there.
 
 - [x] No snow while drawing
-- [ ] Later perhaps: at `InitGraph` the monitor goes blank twice. The driver sets
-      mode 8 to see whether VE89.SYS is there, goes back to the text mode, and
-      sets mode 8 again. It would need another way to find VE89.SYS.
+- [x] `InitGraph` made the monitor go blank twice, as mode 8 was set to look for
+      VE89.SYS. It is now found by the name "Eube" before the table of interrupt
+      1Dh, without a change of mode.
+      Checked in 86Box with `test/MODES.PAS`, which counts the changes.
+- [ ] `test/MODES.PAS` on the real machine: 1 change of mode, also with a mode table
+      loaded by VMODE?
 - [ ] Scene 24, `InitGraph` without VE89.SYS: needs a start with another CONFIG.SYS
 
 There is no original monitor any more, so the modes stay checked on a flat screen
