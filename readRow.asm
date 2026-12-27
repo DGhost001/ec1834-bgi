@@ -8,6 +8,7 @@ read_count      dw 0                    ; words
 
 read_sequence:
 read_cursor:    dw SET_NEC_CURSOR, 0, 0
+                dw SET_NEC_MASK_REGISTER, 0xffff    ; see below
                 dw CMD_NEC | 4<<8 | FIGS
                 db 2                    ; along the line
 read_param:     dw 0                    ; words
@@ -17,11 +18,15 @@ read_param:     dw 0                    ; words
 
 ; Read CX words of all planes from the address AX to row_planes, each plane
 ; from its start. Changes AX, BX, CX, DX, DI, SI, ES.
+; Each word read turns the mask by a pixel, and the GDC only goes on to the
+; next word when that leaves the word. CURS leaves a mask of one pixel, which
+; would give each word 16 times; with a full mask every step is a word. 86Box
+; always takes the next word.
 read_row:
     mov [read_cursor + 2], ax
     mov [read_count], cx
-    mov [read_param], cx        ; one more than needed; NEC's and the
-    push ds                     ; emulator's idea of this number differ by one
+    mov [read_param], cx        ; the GDC gives this many words, and 86Box
+    push ds                     ; one more
     pop es
     mov al, PLANES_01
     mov di, row_planes

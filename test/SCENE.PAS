@@ -1,6 +1,10 @@
 program Scene;
 { SCENE E n: draws scene n with the EC1834 driver, then waits for the test.
   SCENE V n: draws it with Borland's VGA driver and writes Vn.RAW.
+  SCENE R n: for the real machine with the console on COM1, see real.py. Says
+  READY, waits for a space (3 minutes at most), then logs checksums of the
+  screen. SCENE S n does the same with the flag of E. SCENE D n: as R, but
+  writes the screen to Dn.RAW.
   Messages go to SCENE.LOG. See run.py for the list of scenes. }
 {$N-}
 uses Dos, Graph;
@@ -12,6 +16,7 @@ const
 
 var
   isVga: Boolean;
+  mode: Char;
   n, lines: Integer;
   font: array[0..1023] of Byte;
 
@@ -23,6 +28,7 @@ begin
   if IOResult <> 0 then Rewrite(f);
   WriteLn(f, n, ' ', s);
   Close(f);
+  if mode in ['R', 'D'] then WriteLn(n, ' ', s);
 end;
 
 function S(v: LongInt): String;
@@ -37,8 +43,29 @@ begin
   Ticks := MemL[$40:$6C];
 end;
 
-procedure Finished;
+function Key: Char;
+{ from DOS, so that it works with CTTY COM1; #0 = nothing there }
+var r: Registers;
 begin
+  Key := #0;
+  r.AH := $0B;
+  MsDos(r);
+  if r.AL = 0 then Exit;
+  r.AH := 8;
+  MsDos(r);
+  Key := Chr(r.AL);
+end;
+
+procedure Finished;
+var t: LongInt;
+begin
+  if mode in ['R', 'D'] then
+  begin
+    WriteLn('READY ', n);
+    t := Ticks;
+    repeat until (Key = ' ') or (Ticks - t > 3375) or (Ticks < t);
+    Exit;
+  end;
   Mem[$40:FlagOfs] := n + 128;
   repeat until Mem[$40:FlagOfs] = 0;
 end;
@@ -654,7 +681,7 @@ procedure SaveRaw;
 var f: File; y: Integer; row: array[0..400] of Byte;
 begin
   SetViewPort(0, 0, GetMaxX, GetMaxY, ClipOn);
-  Assign(f, 'V' + ParamStr(2) + '.RAW');
+  Assign(f, mode + ParamStr(2) + '.RAW');
   Rewrite(f, 320);
   for y := 0 to lines - 1 do
   begin
@@ -664,9 +691,49 @@ begin
   Close(f);
 end;
 
-var code: Integer;
+procedure Sums(page: Integer);
+{ one checksum for 16 rows, read by the driver itself }
+var y, i: Integer; sum: Word; t: String; row: array[0..401] of Byte;
+const hex: array[0..15] of Char = '0123456789ABCDEF';
 begin
-  isVga := ParamStr(1) = 'V';
+  SetActivePage(page);
+  SetViewPort(0, 0, GetMaxX, GetMaxY, ClipOn);
+  t := '';
+  sum := 0;
+  for y := 0 to lines - 1 do
+  begin
+    GetImage(0, y, 639, y, row);
+    asm
+      push ds
+      push ss
+      pop ds
+      lea si, row
+      add si, 4
+      mov cx, 160
+      mov bx, sum
+      cld
+    @1:
+      lodsw
+      rol bx, 1
+      add bx, ax
+      loop @1
+      mov sum, bx
+      pop ds
+    end;
+    if (y and 15 = 15) or (y = lines - 1) then
+    begin
+      for i := 3 downto 0 do t := t + hex[(sum shr (i * 4)) and 15];
+      sum := 0;
+    end;
+  end;
+  Log('sums' + S(page) + ' ' + t);
+end;
+
+var code: Integer; m: String;
+begin
+  m := ParamStr(1);
+  mode := m[1];
+  isVga := mode = 'V';
   Val(ParamStr(2), n, code);
   Init;
   case n of
@@ -701,6 +768,12 @@ begin
   else
   begin
     Finished;
+    if (mode = 'D') and (n <> 21) then SaveRaw;
+    if mode in ['R', 'S'] then
+    begin
+      Sums(0);
+      if n in [12, 22, 23] then Sums(1);
+    end;
   end;
   CloseGraph;
 end.

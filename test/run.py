@@ -100,7 +100,7 @@ def dosbox():
 
 def emulate(job):
     """Draw a group of scenes in one emulator; returns the lines of its log."""
-    number, scenes, bgi = job
+    number, scenes, bgi, mode = job
     start = time.time()
     vm = '%s/vm%d' % (OUT, number)
     shutil.rmtree(vm, ignore_errors=True)
@@ -109,7 +109,7 @@ def emulate(job):
     subprocess.run(['cp', '--reflink=auto', X86BOX + '/disks/dcp-hd.img', disk], check=True)
     img = disk + PARTITION
     auto = subprocess.run(['mtype', '-i', img, '::AUTOEXEC.BAT'], capture_output=True, check=True).stdout
-    auto = auto.rstrip(b'\x1a\r\n') + b'\r\n' + b''.join(b'SCENE E %d\r\n' % n for n in scenes)
+    auto = auto.rstrip(b'\x1a\r\n') + b'\r\n' + b''.join(b'SCENE %s %d\r\n' % (mode, n) for n in scenes)
     open(vm + '/AUTOEXEC.BAT', 'wb').write(auto)
     subprocess.run(['mcopy', '-o', '-i', img, vm + '/AUTOEXEC.BAT', OUT + '/ref/SCENE.EXE',
                     OUT + '/ref/TRIP.CHR', '::'], check=True)
@@ -150,6 +150,9 @@ def emulate(job):
                 return ['%d HANGS or fails to start, see hang%d.json' % (n, n)]
             ask('memw %s 00' % FLAG)
         ask('step 1000')
+        if mode == b'S':        # until the checksums of the last scene are there
+            for _ in range(20):
+                ask('step 1000')
     finally:
         try:
             ask('quit')
@@ -211,13 +214,14 @@ def compare(n, palette):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--accept', action='store_true')
+    ap.add_argument('--sums', action='store_true', help='log checksums of the screen, for real.py')
     ap.add_argument('--bgi', default=HERE + '/../build/EC1834.BGI')
     ap.add_argument('scene', nargs='*', type=int)
     a = ap.parse_args()
     dosbox()
     want = set(a.scene or range(len(NAMES))) | {0}      # 0 gives the colours
     groups = [[n for n in g if n in want] for g in GROUPS]
-    jobs = [(i, g, os.path.abspath(a.bgi)) for i, g in enumerate(groups) if g]
+    jobs = [(i, g, os.path.abspath(a.bgi), b'S' if a.sums else b'E') for i, g in enumerate(groups) if g]
     for n in want:
         if os.path.exists('%s/E%d.png' % (OUT, n)):
             os.remove('%s/E%d.png' % (OUT, n))

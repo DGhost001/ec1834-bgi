@@ -1,11 +1,11 @@
 ; Solid areas: 8 pixels at a time, by writing whole words
 
-; What to write for each colour. The planes of whole words may be written in
-; any combination, also in both groups at once: first most planes, and then
-; those that are different. Up to 3 times the planes and the mode, 0 = end.
+; What to write for each colour: first most planes, and then those that are
+; different. Up to 3 times the planes and the mode, 0 = end. Whole words may be
+; written to both groups at once, but only to all four planes: the EC 1834
+; writes nothing with one plane of both groups (2Dh, 2Eh), and all four with none
+; (2Ch). 86Box is different there.
 P_ALL  equ 0x2f
-P_LOW  equ 0x2d                 ; planes 0 and 2
-P_HIGH equ 0x2e                 ; planes 1 and 3
 P0     equ PLANES_01 | PLANE_LOW
 P1     equ PLANES_01 | PLANE_HIGH
 P01    equ PLANES_01 | PLANES_BOTH
@@ -21,12 +21,12 @@ block_passes:
     db P_ALL, C, P1, S, 0, 0
     db P01, S, P23, C, 0, 0
     db P_ALL, C, P2, S, 0, 0
-    db P_LOW, S, P_HIGH, C, 0, 0    ; 5
+    db P_ALL, C, P0, S, P2, S       ; 5
     db P_ALL, C, P1, S, P2, S
     db P_ALL, S, P3, C, 0, 0
     db P_ALL, C, P3, S, 0, 0
     db P_ALL, C, P0, S, P3, S
-    db P_LOW, C, P_HIGH, S, 0, 0    ; 10
+    db P_ALL, C, P1, S, P3, S       ; 10
     db P_ALL, S, P2, C, 0, 0
     db P01, C, P23, S, 0, 0
     db P_ALL, S, P1, C, 0, 0
