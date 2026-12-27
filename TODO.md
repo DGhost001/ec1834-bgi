@@ -130,6 +130,8 @@ Found and repaired; 86Box shows none of these:
 - [x] `FIGS` without parameters does not mean one pixel: after a pattern bar each
       `PutPixel` drew 8. Direction and count are now sent.
 
+The differences are tickets 19 to 25 in the itrack store of ~/Programmieren/x86_box.
+
 Other differences to 86Box, without harm here:
 - `RDAT` gives DC words, in 86Box DC + 1.
 - Circles of the real GDC are those of Borland, pixel for pixel. 86Box is a pixel
@@ -139,6 +141,11 @@ Checked: fill patterns, text, `PutImage`, `GetPixel`, circles, solid bars, both
 planes of a group in one pass, times. 640x350 and 640x400 appear on a flat
 screen, the circle is round there.
 
-- [ ] Look for snow while drawing (a camera picture can't show it)
+- [x] No snow while drawing
+- [ ] Later perhaps: at `InitGraph` the monitor goes blank twice. The driver sets
+      mode 8 to see whether VE89.SYS is there, goes back to the text mode, and
+      sets mode 8 again. It would need another way to find VE89.SYS.
 - [ ] Scene 24, `InitGraph` without VE89.SYS: needs a start with another CONFIG.SYS
-- [ ] 640x350 and 640x400 on an original monitor
+
+There is no original monitor any more, so the modes stay checked on a flat screen
+only.
