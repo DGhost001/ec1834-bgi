@@ -15,6 +15,7 @@ Without VE89.SYS `InitGraph` fails; `GraphResult` is then 254 in Turbo Pascal.
     ./test/run.py       # draws test scenes and compares them with VGA
     ./test/run.py 1 18  # only these scenes
     ./test/run.py --accept   # store the results as the new expected ones
+    ./test/run.py --sums && ./test/real.py   # on the real machine, by COM1
 
 In a program: `gd := InstallUserDriver('EC1834', nil)`, with EC1834.BGI in
 the path given to `InitGraph`.

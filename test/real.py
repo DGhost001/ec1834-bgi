@@ -79,6 +79,21 @@ def reference():
     return ref
 
 
+def vga_sums(n):
+    """The checksums of SCENE.PAS for the picture of Borland's VGA driver."""
+    path = '%s/../test/ref/V%d.RAW' % (OUT, n)
+    if not os.path.exists(path):
+        return None
+    words = np.fromfile(path, dtype='<u2').reshape(-1, 160)
+    text = ''
+    for y in range(0, len(words), 16):
+        total = 0
+        for w in words[y:y + 16].ravel().tolist():
+            total = ((total << 1 | total >> 15) + w) & 0xffff
+        text += '%04X' % total
+    return 'sums0 ' + text
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--dump', action='store_true')
@@ -115,6 +130,7 @@ def main():
             print(n, lines)
             continue
         bad = []
+        note = 'same as 86Box'
         for i in range(max(len(want), len(lines))):
             w, g = [l[i] if i < len(l) else 'nothing' for l in (want, lines)]
             if g.startswith('time ') and w.startswith('time '):
@@ -122,12 +138,14 @@ def main():
                 print('   %-24s 86Box %8.1f ms, real %8.1f ms' % (w.split(' us ')[1], *us))
             elif g.startswith('sums') and w[:5] == g[:5] and len(w) == len(g):
                 rows = [r * 16 for r in range((len(g) - 6) // 4) if g[6 + r * 4:10 + r * 4] != w[6 + r * 4:10 + r * 4]]
-                if rows:
+                if g == vga_sums(n):
+                    note = 'same as VGA'    # true circles: 86Box is a pixel off
+                elif rows:
                     bad.append('page %s differs in the 16 rows from %s' % (g[4], rows))
             elif g != w and not w.startswith('int 1F'):
                 bad.append('%r instead of %r' % (g, w))
         failed += bool(bad)
-        print('%2d %5.1f s  %s' % (n, drawn, '; '.join(bad) or 'same as 86Box'), flush=True)
+        print('%2d %5.1f s  %s' % (n, drawn, '; '.join(bad) or note), flush=True)
     return failed > 0
 
 

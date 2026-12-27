@@ -1,6 +1,6 @@
 # To do
 
-Times are from 86Box with the timing fitted to the real machine.
+Times are from 86Box; the real machine gives the same within a few percent.
 
 ## 1 Build and test
 - [x] `build.sh`, `mkbgi.py` (same bytes as BH.EXE)
@@ -26,10 +26,10 @@ planes of one group that get the same bit need one pass, not two:
 | 5, 6, 9, 10 | 4 |
 
 - Select 23h or 2Bh for both planes of a group. In 86Box the picture is the
-  same as with four passes, pixel for pixel. Check on the real machine.
+  same as with four passes, pixel for pixel, and on the real machine as well.
 - All four planes at once (bit 2 of 3DEh) damages neighbour pixels, as only one
   group is read. It is right only where whole words are written: `clear` and
-  the inside of solid bars. Colours 0, 5, 10, 15 then need 1 or 2 passes.
+  the inside of solid bars.
 - XOR needs no pass for planes whose colour bit is 0.
 
 ## 3 Defects
@@ -78,10 +78,10 @@ planes of one group that get the same bit need one pass, not two:
 |---|---|---|---|
 | full bar, white | more than 6.2 s | 4.1 s | 0.21 s |
 | clear | more than 1.2 s | 0.25 s | 0.25 s |
-| 64x64 bar, colour 15 / 5 | 107 / 107 ms | 53-64 / 109 ms | 5 / 13 ms |
+| 64x64 bar, colour 15 / 5 | 107 / 107 ms | 53-64 / 109 ms | 5 / 19 ms |
 | circle, radius 100 | 1.2 s | 0.76 s | 16 ms |
-| 640 pixel line, colour 15 / 5 | 19 / 19 ms | 10 / 19-20 ms | 1.1 / 2.1 ms |
-| pixel, colour 15 | 1.7 ms | 1.2 ms | 1.2 ms |
+| 640 pixel line, colour 15 / 5 | 19 / 19 ms | 10 / 19-20 ms | 1.1 / 3.2 ms |
+| pixel, colour 15 | 1.7 ms | 1.2 ms | 1.3 ms |
 
 New in step 5: character 1.2 ms (white), 64x64 `GetImage` 128 ms, `PutImage`
 91-107 ms, flood fill of 100x100 pixels 0.7 s (0.37 s with the faster bars).
@@ -116,13 +116,29 @@ the driver returned, while the GDC was still drawing its last pass.
       area is limited by reading, 3.7 ms per row.
 
 ## 7 Real EC 1834
-- [ ] Fill patterns: the GDC runs back and forth and turns the pattern itself.
-      Checked in 86Box only, also for widths that 8 does not divide.
-- [ ] 640x350 (changed timing) and 640x400: does the monitor show them, and is
-      a circle round?
-- [ ] Text: the GDC turns and enlarges the characters (GCHRD with ZOOM)
-- [ ] `PutImage`: picture in MASK, going down. `GetPixel`: number of words of RDAT
-- [ ] Circles: 8 arcs by the GDC without gaps or stray pixels at the joints, for all
-      radii
-- [ ] Solid bars: whole words written to all planes at once (`solid.asm`)
-- [ ] Pictures, both planes of a group in one pass, snow, times
+Done on 2026-12-27 with `test/real.py`: 25 scenes, the screen read back and
+compared by checksums. All are the same as VGA or 86Box, but for 20 single
+pixels of partial arcs in scene 19.
+
+Found and repaired; 86Box shows none of these:
+- [x] `RDAT` turns the mask by a pixel for each word and goes on to the next word
+      only when the mask leaves the word. It needs a full mask, otherwise each
+      word comes 16 times (`GetImage`, flood fill).
+- [x] 3DEh = 2Dh or 2Eh, one plane of both groups, writes nothing: solid bars in
+      the colours 5 and 10 were black. 24h and 2Ch write all four planes.
+      Also when reading: a read with 24h copied planes 0 and 1 to 2 and 3.
+- [x] `FIGS` without parameters does not mean one pixel: after a pattern bar each
+      `PutPixel` drew 8. Direction and count are now sent.
+
+Other differences to 86Box, without harm here:
+- `RDAT` gives DC words, in 86Box DC + 1.
+- Circles of the real GDC are those of Borland, pixel for pixel. 86Box is a pixel
+  off in places.
+
+Checked: fill patterns, text, `PutImage`, `GetPixel`, circles, solid bars, both
+planes of a group in one pass, times. 640x350 and 640x400 appear on a flat
+screen, the circle is round there.
+
+- [ ] Look for snow while drawing (a camera picture can't show it)
+- [ ] Scene 24, `InitGraph` without VE89.SYS: needs a start with another CONFIG.SYS
+- [ ] 640x350 and 640x400 on an original monitor

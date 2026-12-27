@@ -6,7 +6,8 @@ solid_pattern:      dw WRITE_NEC_PRAM_64bit | 8, 0xffff, 0xffff, 0xffff, 0xffff
 pixel_pattern:      dw WRITE_NEC_PRAM_16bit | 8, 0xffff
                     dw CMD_END
 
-pixel_sequence:     dw SET_GDC_DOT_PARAM
+; All parameters are needed: the GDC still has those of a pattern before
+pixel_sequence:     dw SET_GDC_DOT_PARAM, 0, 0
 pixel_cursor:       dw SET_NEC_CURSOR, 0, 0
                     dw SET_NEC_MASK_REGISTER, 0
                     dw CMD_END
