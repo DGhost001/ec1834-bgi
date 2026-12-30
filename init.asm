@@ -170,7 +170,7 @@ post:
     call gdc_fence
     mov ax, 0x0003
     int 0x10
-    ret
+    jmp restore_palette         ; the BIOS leaves the palette as it is
 
 clear:
     mov BYTE [$stat], grOk

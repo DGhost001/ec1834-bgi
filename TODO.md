@@ -66,6 +66,10 @@ planes of one group that get the same bit need one pass, not two:
 - [x] XOR (`setwritemode`). It is for lines only, as in Borland's driver
 - [x] Palette: `palette`, `allpalette`. The 16 default colours are the BIOS's,
       others are computed from the EGA colour
+- [x] Palette changes only in the vertical blanking, with all colours computed
+      before: else the screen shows the colour that is being loaded. `CloseGraph`
+      brings the BIOS's colours back (`test/restore.py`), as a mode change does
+      not. Both right on the real EC 1834 (2026-12-30).
 - [x] Background colour: `SetBkColor(c)` calls `palette` with AX = FFFFh, BX = c
       and must change what colour 0 looks like. Pixels stay 0, also in the gaps
       of fill patterns (measured with Borland's VGA driver).
