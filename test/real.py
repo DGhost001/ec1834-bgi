@@ -106,7 +106,7 @@ def main():
     if not con.until(PROMPT, 10):
         return 1
     failed = 0
-    for n in a.scene or [n for n in range(30) if n != NO_VE89]:
+    for n in a.scene or [n for n in range(31) if n != NO_VE89]:
         con.s.reset_input_buffer()
         start = time.time()
         con.send('SCENE %s %d\r' % ('D' if a.dump else 'R', n))

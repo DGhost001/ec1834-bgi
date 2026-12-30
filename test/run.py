@@ -34,7 +34,7 @@ NAMES = ['colour bars', 'lines', 'bars', 'rectangles, 3D bar', 'ellipses, pies',
          'xor lines', 'palette', 'colour over colour', 'true circles',
          'aspect ratio', 'timing', '640x400, page 1', 'mode changes', 'without VE89.SYS',
          'background, palette', 'flood, no memory', 'ellipses, arcs',
-         'clipped', 'larger than screen']
+         'clipped', 'larger than screen', 'pattern edges']
 TIMING = 21
 NO_VE89 = 24
 FLOOD_MEM = 26
@@ -56,7 +56,7 @@ NO_VGA = (TIMING, NO_VE89, FLOOD_MEM)
 PALETTES = {17: {1: 4, 2: 14}, 25: {0: 1, 1: 255, 3: 4, 8: 15, 9: 2, 10: 6}}
 # Scenes that share an emulator; the slow ones have fewer companions.
 GROUPS = [[0, 14], [1, 13, 15], [2, 6], [3, 8, 9], [4, 5], [7, 10, 11, 12],
-          [16, 17, 18, 25], [19, 20], [21], [22, 23], [NO_VE89], [FLOOD_MEM], [27], [28, 29]]
+          [16, 17, 18, 25], [19, 20], [21], [22, 23], [NO_VE89], [FLOOD_MEM], [27], [28, 29], [30]]
 FLAG = '0x4f0'
 PARTITION = '@@8704'
 VGA = [0x000000, 0x0000aa, 0x00aa00, 0x00aaaa, 0xaa0000, 0xaa00aa, 0xaa5500, 0xaaaaaa,

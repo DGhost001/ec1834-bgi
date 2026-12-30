@@ -732,6 +732,34 @@ begin
   FillEllipse(70, 30, 40, 25);
 end;
 
+procedure PatternEdges;
+{ Every position of both edges in a word, each colour and pattern, over lines
+  that must stay as they are beside the bars }
+var x, w, i: Integer;
+begin
+  for i := 0 to 159 do
+  begin
+    SetColor(i mod 15 + 1);
+    Line(i * 4, 0, 639 - i * 4, 479);
+  end;
+  i := 0;
+  for x := 0 to 7 do
+    for w := 0 to 25 do
+    begin
+      SetFillStyle(i mod 10 + 2, i mod 15 + 1);
+      Bar(w * 24 + x, x * 40 + i mod 5, w * 24 + x + w, x * 40 + 20 + i mod 13);
+      Inc(i);
+    end;
+  for i := 0 to 14 do
+  begin
+    SetFillStyle(i mod 10 + 2, 15 - i);
+    Bar(i * 3, 330 + i * 9, 639 - i * 5, 330 + i * 9 + i mod 4);
+  end;
+  SetFillStyle(XHatchFill, 6);
+  Bar(0, 470, 639, 479);
+  Bar(639, 0, 639, 320);
+end;
+
 procedure RoundCircle;
 begin
   SetColor(15);
@@ -799,6 +827,25 @@ begin
   SetFillStyle(HatchFill, 15);
   Start('bar 64x64 hatch');
   for i := 1 to 20 do Bar(100, 100, 163, 163); Stop(20);
+  SetFillStyle(SolidFill, 15);
+  SetFillStyle(HatchFill, 5);
+  Start('bar 64x64 hatch, colour 5');
+  for i := 1 to 20 do Bar(100, 100, 163, 163); Stop(20);
+  SetFillStyle(HatchFill, 15);
+  Start('bar 100x1 hatch');
+  for i := 1 to 100 do Bar(101, 100, 200, 100); Stop(100);
+  Start('bar 20x1 hatch');
+  for i := 1 to 100 do Bar(101, 100, 120, 100); Stop(100);
+  Start('bar 5x1 hatch');
+  for i := 1 to 100 do Bar(97, 100, 101, 100); Stop(100);
+  Start('bar 10x10 hatch');
+  for i := 1 to 100 do Bar(101, 100, 110, 109); Stop(100);
+  SetFillStyle(HatchFill, 5);
+  Start('bar 20x1 hatch, colour 5');
+  for i := 1 to 100 do Bar(101, 100, 120, 100); Stop(100);
+  SetFillStyle(HatchFill, 15);
+  Start('bar full screen hatch'); Bar(0, 0, 639, 479); Stop(1);
+  Start('pieslice hatch'); PieSlice(320, 240, 30, 200, 90); Stop(1);
   SetFillStyle(SolidFill, 15);
   Start('bar full screen'); Bar(0, 0, 639, 479); Stop(1);
   SetTextStyle(DefaultFont, HorizDir, 1);
@@ -910,6 +957,7 @@ begin
    27: Ellipses;
    28: Clipped;
    29: Outside;
+   30: PatternEdges;
   end;
   if isVga then SaveRaw
   else

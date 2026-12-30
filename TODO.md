@@ -79,6 +79,8 @@ planes of one group that get the same bit need one pass, not two:
 | full bar, white | more than 6.2 s | 4.1 s | 0.21 s |
 | clear | more than 1.2 s | 0.25 s | 0.25 s |
 | 64x64 bar, colour 15 / 5 | 107 / 107 ms | 53-64 / 109 ms | 5 / 19 ms |
+| 64x64 hatched bar, colour 15 / 5 | | | 11 / 24 ms, before 56 / 112 ms |
+| full hatched bar, white | | | 0.21 s, before 4.1 s |
 | circle, radius 100 | 1.2 s | 0.76 s | 16 ms |
 | ellipse, 100 x 60 | | | 25 ms, by the kernel 676 ms |
 | 640 pixel line, colour 15 / 5 | 19 / 19 ms | 10 / 19-20 ms | 1.1 / 3.2 ms |
@@ -107,7 +109,7 @@ the driver returned, while the GDC was still drawing its last pass.
       to circles. No pixel is more than 0.81 pixels away from the true ellipse.
       Compared with Borland's, some pixels are off by one, so a few pixels of a
       `FillEllipse` stick out of its outline.
-      In 86Box only, not yet seen on the real EC 1834.
+      Right on the real EC 1834 as well (section 7).
 - [x] Circles and ellipses that are partly outside the viewport: the GDC cuts them
       off itself. `clip_arc` sets DM and DC of each arc to the part that is
       inside, for which it takes the same steps as the GDC. An arc may start
@@ -115,13 +117,23 @@ the driver returned, while the GDC was still drawing its last pass.
       `SetAspectRatio` of Borland's BGIDEMO took 32.6 s, now 2.8 s (65.4 s
       without ellipses by the GDC). To EMULATE go ellipses with a radius above
       511, circles above 4095 and centres more than 8192 pixels away.
-      In 86Box only, not yet seen on the real EC 1834.
+      Right on the real EC 1834 as well (section 7).
 - [ ] The outline of pie slices stays slow: the kernel does not call `arc` for it.
       It does for `FillEllipse`, where filling is now the slow part (100 x 60:
       0.92 s)
 - [x] Solid bars and long horizontal lines: WDAT for the whole words, masks for
       the edges
 - [x] `clear`: WDAT, all planes in one pass
+- [x] Pattern bars by whole words (`rectangle.asm`). In graphics mode the GDC draws an
+      area pixel by pixel, in mixed mode it writes the whole pattern register at
+      once. So `SYNC` with one byte switches to mixed mode for the bar. Whole words
+      go to all planes in one pass, the edges are areas one word wide with a mask.
+      Below 128 pixels a bar is drawn pixel by pixel, that is as fast.
+      The way was tried on the real EC 1834 in all three modes (`work/bgi-pattern` in
+      ~/Programmieren/x86_box): right, and the picture stays steady. 86Box shows
+      parts of the picture repeated while such a bar is drawn (ticket 26).
+      `WDAT` for each row with the pattern as the mask does not work: the real GDC
+      turns the mask (ticket 27).
 - [ ] Later perhaps: do not send again what the GDC still has (pattern, mask,
       mode). Short lines and pixels would gain most
 - [x] FIFO: after "empty", send up to 16 bytes without asking after each
@@ -148,7 +160,7 @@ Found and repaired; 86Box shows none of these:
 - [x] `FIGS` without parameters does not mean one pixel: after a pattern bar each
       `PutPixel` drew 8. Direction and count are now sent.
 
-The differences are tickets 19 to 25 in the itrack store of ~/Programmieren/x86_box.
+The differences are tickets 19 to 27 in the itrack store of ~/Programmieren/x86_box.
 
 Other differences to 86Box, without harm here:
 - `RDAT` gives DC words, in 86Box DC + 1.
@@ -166,8 +178,14 @@ screen, the circle is round there.
       Checked in 86Box with `test/MODES.PAS`, which counts the changes.
 - [ ] `test/MODES.PAS` on the real machine: 1 change of mode, also with a mode table
       loaded by VMODE?
-- [ ] Scenes 27 to 29 and the new times of scene 21 (ellipses, clipping) on the real
-      machine
+- [x] Ellipses, clipping and pattern bars (2026-12-30): scenes 2, 4, 9, 12, 13, 21 to
+      23 and 27 to 30 look right. The checksums of 23, 27 and 29 are those of 86Box.
+      So are those of the others, but for the top rows, where messages were
+      written over the picture. Times agree. Pattern bars are steady in the modes
+      0, 1 and 2; the full screen takes 0.21, 0.11 and 0.11 s, before 4.1, 2.2 and
+      2.4 s.
+      Without messages on the picture: `SCENE R n <KEYS.TXT >NUL`, four spaces in
+      KEYS.TXT. The R has to be a capital letter, with r the program waits forever.
 - [ ] Scene 24, `InitGraph` without VE89.SYS: needs a start with another CONFIG.SYS
 
 There is no original monitor any more, so the modes stay checked on a flat screen
