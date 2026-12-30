@@ -603,6 +603,135 @@ begin
   end;
 end;
 
+procedure Ellipses;
+{ from the GDC, in 8 to 16 arcs; the flattest ones from the kernel }
+const flat: array[0..7] of Integer = (150, 125, 100, 75, 50, 30, 15, 4);
+var i: Integer; arcs: ArcCoordsType;
+  procedure Coords;
+  begin
+    GetArcCoords(arcs);
+    Log('arc ' + S(arcs.X) + ',' + S(arcs.Y) + ' ' + S(arcs.XStart) + ',' + S(arcs.YStart) + ' '
+      + S(arcs.XEnd) + ',' + S(arcs.YEnd));
+  end;
+begin
+  SetColor(7);
+  Ellipse(319, 239, 0, 360, 319, 239);
+  for i := 0 to 7 do
+  begin
+    SetColor(i + 8);
+    Ellipse(160, 160, 0, 360, 149, flat[i]);
+  end;
+  { as Circle draws them at 640x400 }
+  for i := 1 to 11 do
+  begin
+    SetColor(i);
+    Ellipse(450, 130, 0, 360, i * 12, i * 10);
+  end;
+  { upright }
+  SetColor(15);
+  for i := 1 to 6 do Ellipse(80, 380, 0, 360, i * 5, 60 + i * 5);
+  { parts of every kind }
+  for i := 0 to 11 do
+  begin
+    SetColor(i + 4);
+    Ellipse(230, 380, i * 30 + 3, i * 30 + 25, 90, 50);
+    Coords;
+  end;
+  SetColor(14);
+  Ellipse(230, 380, 300, 80, 60, 30); Coords;
+  Ellipse(230, 380, 100, 95, 40, 20); Coords;
+  Ellipse(230, 380, 44, 47, 25, 12); Coords;
+  SetViewPort(340, 290, 629, 469, ClipOn);
+  for i := 0 to 24 do
+  begin
+    Ellipse(140, 90, i * 15, (i * 32 + 7) mod 361, i * 3 + 20, 80 - i * 2);
+    Coords;
+  end;
+  { larger than the viewport, thick, XOR: this one is drawn as always }
+  Ellipse(20, 20, 0, 360, 40, 30);
+  SetLineStyle(SolidLn, 0, ThickWidth);
+  Ellipse(250, 30, 0, 360, 30, 15);
+  SetLineStyle(SolidLn, 0, NormWidth);
+  SetWriteMode(XORPut);
+  Ellipse(250, 150, 0, 360, 30, 20);
+  Ellipse(250, 150, 0, 360, 30, 20);
+  SetWriteMode(CopyPut);
+  { small }
+  for i := 1 to 9 do Ellipse(i * 20, 10, 0, 360, i, 10 - i);
+  { the outline has to cover the edge of the area }
+  SetViewPort(0, 0, GetMaxX, GetMaxY, ClipOn);
+  SetFillStyle(SolidFill, 1);
+  FillEllipse(230, 440, 60, 25);
+  FillEllipse(330, 445, 25, 30);
+end;
+
+procedure Clipped;
+{ Left all of it, right the same in two windows: run.py compares them }
+
+  procedure Shapes(x, y: Integer);
+  var i: Integer;
+  begin
+    for i := 1 to 7 do
+    begin
+      SetColor(i);
+      Ellipse(x, y, 0, 360, i * 22, 118 - i * 10);
+      SetColor(i + 8);
+      Ellipse(x, y, 0, 360, i * 14, i * 14);
+    end;
+    SetColor(8);
+    Ellipse(x, y, 0, 360, 158, 30);
+    SetColor(15);
+    for i := 0 to 5 do
+    begin
+      Ellipse(x, y, i * 60 + 10, i * 60 + 45, 120, 100);
+      Ellipse(x, y, i * 60 + 10, i * 60 + 45, 111, 111);
+    end;
+  end;
+
+begin
+  Shapes(160, 120);
+  Shapes(160, 360);
+  SetViewPort(400, 45, 539, 170, ClipOn);
+  Shapes(80, 75);
+  SetViewPort(483, 283, 620, 402, ClipOn);
+  Shapes(-3, 77);
+end;
+
+procedure Outside;
+{ Larger than the screen, or with the centre beyond it }
+var i: Integer; arcs: ArcCoordsType;
+  procedure Arc1(x, y: Integer; a, b, rx, ry: Word);
+  begin
+    Ellipse(x, y, a, b, rx, ry);
+    GetArcCoords(arcs);
+    Log('arc ' + S(arcs.X) + ',' + S(arcs.Y) + ' ' + S(arcs.XStart) + ',' + S(arcs.YStart) + ' '
+      + S(arcs.XEnd) + ',' + S(arcs.YEnd));
+  end;
+begin
+  for i := 1 to 7 do
+  begin
+    SetColor(i);
+    Arc1(320, 240, 0, 360, 240 + i * 22, 240 + i * 14);
+  end;
+  SetColor(9);  Arc1(320, 240, 0, 360, 300, 300);
+  SetColor(10); Arc1(-50, 100, 0, 360, 200, 150);
+  SetColor(11); Arc1(700, 500, 0, 360, 300, 220);
+  SetColor(12); Arc1(320, -400, 0, 360, 500, 450);
+  SetColor(13); Arc1(320, 900, 0, 360, 700, 700);
+  SetColor(14); Arc1(-1000, 240, 0, 360, 1100, 1100);
+  SetColor(15); Arc1(100, 470, 20, 200, 90, 60);
+  Arc1(630, 60, 100, 300, 50, 50);
+  { nothing of it is to be seen }
+  Arc1(320, 240, 0, 360, 450, 450);
+  Arc1(-300, -300, 0, 360, 100, 80);
+  { without clipping the viewport only moves the origin }
+  SetViewPort(300, 200, 340, 240, ClipOff);
+  SetColor(7); Arc1(20, 20, 0, 360, 90, 40);
+  SetFillStyle(SolidFill, 4);
+  SetViewPort(560, 380, 639, 440, ClipOn);
+  FillEllipse(70, 30, 40, 25);
+end;
+
 procedure RoundCircle;
 begin
   SetColor(15);
@@ -643,8 +772,23 @@ begin
   for i := 1 to 200 do Line(i, 200, i + 7, 209); Stop(200);
   Start('circle r 100');
   for i := 1 to 30 do Ellipse(320, 240, 0, 360, 100, 100); Stop(30);
+  SetFillStyle(SolidFill, 1);
+  Start('fillellipse 100 60');
+  for i := 1 to 4 do FillEllipse(320, 240, 100, 60); Stop(4);
   Start('ellipse 100 60');
-  for i := 1 to 3 do Ellipse(320, 240, 0, 360, 100, 60); Stop(3);
+  for i := 1 to 30 do Ellipse(320, 240, 0, 360, 100, 60); Stop(30);
+  Start('ellipse 60 50');
+  for i := 1 to 30 do Ellipse(320, 240, 0, 360, 60, 50); Stop(30);
+  Start('ellipse 300 230');
+  for i := 1 to 20 do Ellipse(320, 240, 0, 360, 300, 230); Stop(20);
+  Start('ellipse 300 60');
+  for i := 1 to 20 do Ellipse(320, 240, 0, 360, 300, 60); Stop(20);
+  Start('ellipse 300 20, kernel');
+  for i := 1 to 2 do Ellipse(320, 240, 0, 360, 300, 20); Stop(2);
+  Start('circle r 300, clipped');
+  for i := 1 to 10 do Ellipse(320, 240, 0, 360, 300, 300); Stop(10);
+  Start('ellipse 270 250, clipped');
+  for i := 1 to 10 do Ellipse(320, 240, 0, 360, 270, 250); Stop(10);
   Start('cleardevice'); for i := 1 to 3 do ClearDevice; Stop(3);
   SetFillStyle(SolidFill, 15);
   Start('bar 64x64 colour 15');
@@ -763,6 +907,9 @@ begin
    23: ModeChange;
    25: Background;
    26: FloodMemory;
+   27: Ellipses;
+   28: Clipped;
+   29: Outside;
   end;
   if isVga then SaveRaw
   else

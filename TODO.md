@@ -51,7 +51,7 @@ planes of one group that get the same bit need one pass, not two:
       BIOS then sets mode 0 instead. `InitGraph` returns 254, as Turbo Pascal's
       kernel does not extend the sign of the driver's -2.
 - [x] 640x400, 16 colours, 2 pages (mode 2). The aspect ratio 8333 makes `Circle`
-      round on a 4:3 picture, so it asks for an ellipse and is slow there
+      round on a 4:3 picture, so it asks for an ellipse, see step 6
 - [x] 640x350: drawing only in the blanking and refresh on, as in mode 8. The
       vertical back porch was 30 lines, not 60 as meant (73 Hz, now 69 Hz)
 - [x] Pages that the mode does not have are ignored (the page table had 8
@@ -80,6 +80,7 @@ planes of one group that get the same bit need one pass, not two:
 | clear | more than 1.2 s | 0.25 s | 0.25 s |
 | 64x64 bar, colour 15 / 5 | 107 / 107 ms | 53-64 / 109 ms | 5 / 19 ms |
 | circle, radius 100 | 1.2 s | 0.76 s | 16 ms |
+| ellipse, 100 x 60 | | | 25 ms, by the kernel 676 ms |
 | 640 pixel line, colour 15 / 5 | 19 / 19 ms | 10 / 19-20 ms | 1.1 / 3.2 ms |
 | pixel, colour 15 | 1.7 ms | 1.2 ms | 1.3 ms |
 
@@ -91,16 +92,33 @@ the driver returned, while the GDC was still drawing its last pass.
 
 - [x] Fewer plane passes, see above
 - [x] Circles and arcs by the GDC (`arc.asm`), only when `arc` gets equal radii,
-      a line width of 1 and a circle that is all inside the viewport. All others
-      go to EMULATE. Pixels differ from Borland's circle by one at most; very
+      or as an ellipse, see below, and a line width of 1. All others go to
+      EMULATE. Pixels differ from Borland's circle by one at most; very
       short arcs may be a pixel longer.
       `GetArcCoords` is answered by the kernel from its own record. The driver
       writes the ends into it and finds it by the code behind the call of `arc`.
       That code is the same in TP 7, BP 7 and Turbo C (3). A kernel with other
       code gets the slow circle.
-- [ ] Later perhaps: faster ellipses, for `Circle` at 640x400
-- [ ] The outline of pie slices and filled circles stays slow: the kernel does
-      not call `arc` for it
+- [x] Ellipses by the GDC (`ellipse.asm`), as 8 to 16 arcs of circles, each with
+      its own radius and centre. `plan_ellipse` computes them; if a value does not
+      fit into the GDC's 14 bits, the ellipse goes to EMULATE. That is where the
+      square of the longer radius, divided by the shorter one, is above about
+      4096 (300 x 20: 1.7 s). Radii below 4 go there too, and all that applies
+      to circles. No pixel is more than 0.81 pixels away from the true ellipse.
+      Compared with Borland's, some pixels are off by one, so a few pixels of a
+      `FillEllipse` stick out of its outline.
+      In 86Box only, not yet seen on the real EC 1834.
+- [x] Circles and ellipses that are partly outside the viewport: the GDC cuts them
+      off itself. `clip_arc` sets DM and DC of each arc to the part that is
+      inside, for which it takes the same steps as the GDC. An arc may start
+      outside the screen: the GDC skips pixels there without writing. The page
+      `SetAspectRatio` of Borland's BGIDEMO took 32.6 s, now 2.8 s (65.4 s
+      without ellipses by the GDC). To EMULATE go ellipses with a radius above
+      511, circles above 4095 and centres more than 8192 pixels away.
+      In 86Box only, not yet seen on the real EC 1834.
+- [ ] The outline of pie slices stays slow: the kernel does not call `arc` for it.
+      It does for `FillEllipse`, where filling is now the slow part (100 x 60:
+      0.92 s)
 - [x] Solid bars and long horizontal lines: WDAT for the whole words, masks for
       the edges
 - [x] `clear`: WDAT, all planes in one pass
@@ -148,6 +166,8 @@ screen, the circle is round there.
       Checked in 86Box with `test/MODES.PAS`, which counts the changes.
 - [ ] `test/MODES.PAS` on the real machine: 1 change of mode, also with a mode table
       loaded by VMODE?
+- [ ] Scenes 27 to 29 and the new times of scene 21 (ellipses, clipping) on the real
+      machine
 - [ ] Scene 24, `InitGraph` without VE89.SYS: needs a start with another CONFIG.SYS
 
 There is no original monitor any more, so the modes stay checked on a flat screen
