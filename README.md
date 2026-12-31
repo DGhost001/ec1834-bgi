@@ -24,4 +24,5 @@ The test needs 86Box with the EC 1834, its harness and hard disk image,
 DOSBox and Turbo Pascal 7; `test/run.py --help` names the paths. The pictures
 are in `build/test/cmpN.png`: VGA, EC 1834, difference.
 
-`BGI.txt` is Borland's driver manual. What is left to do: `TODO.md`.
+The driver interface is described in Borland's BGI Driver Toolkit (`BGI.txt`),
+which is not part of this repository. What is left to do: `TODO.md`.

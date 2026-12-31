@@ -1,0 +1,12 @@
+build/
+.idea/
+.vscode/
+__pycache__/
+*~
+*.bak
+*.BAK
+*.tpu
+*.TPU
+*.obj
+*.OBJ
+*.EXE
